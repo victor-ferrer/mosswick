@@ -28,7 +28,7 @@ func test_valid_map() -> void:
 	check_equal(result.map.size, Vector2i(3, 2), "size")
 	check_equal(result.map.terrain_at(Vector2i(2, 0)), Terrain.Type.WATER, "top right")
 	check_equal(result.map.terrain_at(Vector2i(0, 1)), Terrain.Type.ROCK, "bottom left")
-	check_equal(result.map.objects[0].tile, Vector2i(1, 0), "tree tile")
+	check_equal(result.map.tree_tiles(), [Vector2i(1, 0)] as Array[Vector2i], "tree tiles")
 
 
 func test_terrain_rules() -> void:
@@ -53,6 +53,9 @@ func test_bad_files_are_refused() -> void:
 	_check_refused({ "terrain": ["ggw", "rg"] }, "row 1")
 	_check_refused({ "terrain": ["ggw", "rgz"] }, "column 2, row 1")
 	_check_refused({ "objects": [{ "type": "tree", "x": 3, "y": 0 }] }, "outside")
+	_check_refused({ "objects": [{ "type": "tree", "x": 2, "y": 0 }] }, "blocked")
+	var twice := { "type": "tree", "x": 0, "y": 0 }
+	_check_refused({ "objects": [twice, twice] }, "blocked")
 	_check_refused({ "objects": [{ "type": "dragon", "x": 0, "y": 0 }] }, "unknown type")
 
 

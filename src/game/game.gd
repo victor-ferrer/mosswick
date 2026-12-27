@@ -4,38 +4,56 @@ extends Node2D
 const GameMap := preload("res://src/sim/game_map.gd")
 const Grid := preload("res://src/view/grid.gd")
 const MapLoader := preload("res://src/sim/map_loader.gd")
+const RoadTool := preload("res://src/game/road_tool.gd")
 const Terrain := preload("res://src/sim/terrain.gd")
 
 const MAP_PATH := "res://maps/first_clearing.json"
 
 var _map: GameMap
 
-@onready var _terrain_view: TileMapLayer = $TerrainView
 @onready var _cursor: Node2D = $TileCursor
 @onready var _camera: Camera2D = $MapCamera
+@onready var _road_tool: RoadTool = $RoadTool
 @onready var _tile_info: Label = %TileInfo
+@onready var _lay_button: Button = %LayRoad
+@onready var _remove_button: Button = %RemoveRoad
 
 
 func _ready() -> void:
 	var result := MapLoader.load_file(MAP_PATH)
 	if result.map == null:
-		_tile_info.text = "The map could not be loaded.\n" + result.error
-		_cursor.hide()
-		_camera.set_process(false)
-		_camera.set_process_unhandled_input(false)
-		set_process(false)
+		_show_load_error(result.error)
 		return
 	_map = result.map
-	_terrain_view.show_map(_map)
+	$TerrainView.show_map(_map)
+	$RoadView.show_map(_map)
+	$TreeView.show_map(_map)
 	_camera.set_bounds(Rect2(Vector2.ZERO, _map.size * Grid.TILE_SIZE))
+	_road_tool.use_map(_map)
+	_road_tool.mode_changed.connect(_on_mode_changed)
+	_lay_button.pressed.connect(_toggle_mode.bind(RoadTool.Mode.LAY))
+	_remove_button.pressed.connect(_toggle_mode.bind(RoadTool.Mode.REMOVE))
+
+
+func _show_load_error(error: String) -> void:
+	_tile_info.text = "The map could not be loaded.\n" + error
+	_cursor.hide()
+	_camera.set_process(false)
+	_camera.set_process_unhandled_input(false)
+	_lay_button.disabled = true
+	_remove_button.disabled = true
+	set_process(false)
 
 
 # Checked every frame because the land also moves under a mouse that is still.
 func _process(_delta: float) -> void:
 	var tile := Grid.tile_at(get_global_mouse_position())
 	if _map.contains(tile):
-		_cursor.point_at(tile)
+		var problem := _road_tool.problem_at(tile)
+		_cursor.point_at(tile, problem.is_empty())
 		_tile_info.text = _describe(tile)
+		if not problem.is_empty():
+			_tile_info.text += "\n" + problem
 	else:
 		_cursor.hide()
 		_tile_info.text = _map.name
@@ -43,12 +61,30 @@ func _process(_delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		get_tree().change_scene_to_file("res://src/title/title_screen.tscn")
+		# Esc first puts the tool away, and only then leaves the game.
+		if _road_tool.mode != RoadTool.Mode.OFF:
+			_road_tool.set_mode(RoadTool.Mode.OFF)
+		else:
+			get_tree().change_scene_to_file("res://src/title/title_screen.tscn")
+
+
+func _toggle_mode(mode: RoadTool.Mode) -> void:
+	_road_tool.set_mode(RoadTool.Mode.OFF if _road_tool.mode == mode else mode)
+
+
+func _on_mode_changed(mode: RoadTool.Mode) -> void:
+	_lay_button.set_pressed_no_signal(mode == RoadTool.Mode.LAY)
+	_remove_button.set_pressed_no_signal(mode == RoadTool.Mode.REMOVE)
 
 
 func _describe(tile: Vector2i) -> String:
+	var title: String = Terrain.RULES[_map.terrain_at(tile)].label
+	if _map.has_tree(tile):
+		title += ", tree"
+	elif _map.has_road(tile):
+		title += ", road"
 	return "%s\nColumn %d, row %d\nWalk: %s   Build: %s" % [
-		Terrain.RULES[_map.terrain_at(tile)].label, tile.x, tile.y,
+		title, tile.x, tile.y,
 		"yes" if _map.is_walkable(tile) else "no",
 		"yes" if _map.is_buildable(tile) else "no",
 	]

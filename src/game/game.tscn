@@ -1,10 +1,27 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/game/game.gd" id="1"]
 [ext_resource type="Script" path="res://src/view/terrain_view.gd" id="2"]
 [ext_resource type="TileSet" path="res://art/terrain.tres" id="3"]
 [ext_resource type="Script" path="res://src/view/tile_cursor.gd" id="4"]
 [ext_resource type="Script" path="res://src/view/map_camera.gd" id="5"]
+[ext_resource type="Script" path="res://src/view/road_view.gd" id="6"]
+[ext_resource type="TileSet" path="res://art/roads.tres" id="7"]
+[ext_resource type="Script" path="res://src/view/tree_view.gd" id="8"]
+[ext_resource type="TileSet" path="res://art/trees.tres" id="9"]
+[ext_resource type="Script" path="res://src/game/road_tool.gd" id="10"]
+
+[sub_resource type="InputEventKey" id="key_r"]
+keycode = 82
+
+[sub_resource type="InputEventKey" id="key_x"]
+keycode = 88
+
+[sub_resource type="Shortcut" id="shortcut_r"]
+events = [SubResource("key_r")]
+
+[sub_resource type="Shortcut" id="shortcut_x"]
+events = [SubResource("key_x")]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -13,6 +30,20 @@ script = ExtResource("1")
 texture_filter = 1
 tile_set = ExtResource("3")
 script = ExtResource("2")
+
+[node name="RoadView" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("7")
+script = ExtResource("6")
+
+[node name="TreeView" type="TileMapLayer" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+tile_set = ExtResource("9")
+script = ExtResource("8")
+
+[node name="RoadTool" type="Node2D" parent="."]
+script = ExtResource("10")
 
 [node name="TileCursor" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -52,4 +83,43 @@ offset_bottom = -16.0
 grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.15, 1)
 theme_override_constants/outline_size = 6
-text = "Move: WASD, arrows or right-drag    Zoom: wheel    Title: Esc"
+text = "Move: WASD, arrows or right-drag    Zoom: wheel    Back: Esc"
+
+[node name="Tools" type="HBoxContainer" parent="Interface"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -60.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="LayRoad" type="Button" parent="Interface/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+tooltip_text = "Hold the left button and drag"
+focus_mode = 0
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
+toggle_mode = true
+shortcut = SubResource("shortcut_r")
+text = "Lay road (R)"
+
+[node name="RemoveRoad" type="Button" parent="Interface/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+tooltip_text = "Hold the left button and drag"
+focus_mode = 0
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
+toggle_mode = true
+shortcut = SubResource("shortcut_x")
+text = "Remove road (X)"
