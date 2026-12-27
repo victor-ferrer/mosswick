@@ -1,0 +1,55 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/game/game.gd" id="1"]
+[ext_resource type="Script" path="res://src/view/terrain_view.gd" id="2"]
+[ext_resource type="TileSet" path="res://art/terrain.tres" id="3"]
+[ext_resource type="Script" path="res://src/view/tile_cursor.gd" id="4"]
+[ext_resource type="Script" path="res://src/view/map_camera.gd" id="5"]
+
+[node name="Game" type="Node2D"]
+script = ExtResource("1")
+
+[node name="TerrainView" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("3")
+script = ExtResource("2")
+
+[node name="TileCursor" type="Node2D" parent="."]
+script = ExtResource("4")
+
+[node name="MapCamera" type="Camera2D" parent="."]
+script = ExtResource("5")
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="TilePanel" type="PanelContainer" parent="Interface"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 266.0
+offset_bottom = 60.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Interface/TilePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="TileInfo" type="Label" parent="Interface/TilePanel/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Help" type="Label" parent="Interface"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -44.0
+offset_right = 800.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.15, 1)
+theme_override_constants/outline_size = 6
+text = "Move: WASD, arrows or right-drag    Zoom: wheel    Title: Esc"

@@ -32,8 +32,22 @@ offset_bottom = 275.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.7, 0.8, 0.68, 1)
 theme_override_font_sizes/font_size = 24
-text = "The forest is quiet. Building starts soon."
+text = "A village in the woods"
 horizontal_alignment = 1
+
+[node name="Play" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -90.0
+offset_top = 300.0
+offset_right = 90.0
+offset_bottom = 352.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 24
+text = "Play"
 
 [node name="Version" type="Label" parent="."]
 unique_name_in_owner = true
