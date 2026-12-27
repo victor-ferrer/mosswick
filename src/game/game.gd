@@ -1,6 +1,8 @@
 extends Node2D
 ## The game screen. Loads the map and connects the rules to what you see.
 
+const Building := preload("res://src/sim/building.gd")
+const BuildingTool := preload("res://src/game/building_tool.gd")
 const GameMap := preload("res://src/sim/game_map.gd")
 const Grid := preload("res://src/view/grid.gd")
 const MapLoader := preload("res://src/sim/map_loader.gd")
@@ -22,12 +24,20 @@ var _notice_left := 0.0
 @onready var _cursor: Node2D = $TileCursor
 @onready var _camera: Camera2D = $MapCamera
 @onready var _road_tool: RoadTool = $RoadTool
+@onready var _building_tool: BuildingTool = $BuildingTool
 @onready var _path_view: Node2D = $PathView
 @onready var _villager_view: Sprite2D = $Standing/VillagerView
 @onready var _tile_info: Label = %TileInfo
 @onready var _notice: Label = %Notice
-@onready var _lay_button: Button = %LayRoad
-@onready var _remove_button: Button = %RemoveRoad
+@onready var _road_buttons: Dictionary[int, Button] = {
+	RoadTool.Mode.LAY: %LayRoad,
+	RoadTool.Mode.REMOVE: %RemoveRoad,
+}
+@onready var _building_buttons: Dictionary[int, Button] = {
+	Building.Type.STOREHOUSE: %PlaceStorehouse,
+	Building.Type.FARM: %PlaceFarm,
+	Building.Type.MILL: %PlaceMill,
+}
 
 
 func _ready() -> void:
@@ -39,14 +49,19 @@ func _ready() -> void:
 	$TerrainView.show_map(_map)
 	$RoadView.show_map(_map)
 	$Standing/TreeView.show_map(_map)
+	$Standing/BuildingView.show_map(_map)
 	_world = World.new(_map)
 	_villager = _world.add_villager(_world.middle_tile())
 	_villager_view.follow(_villager)
 	_camera.set_bounds(Rect2(Vector2.ZERO, _map.size * Grid.TILE_SIZE))
 	_road_tool.use_map(_map)
-	_road_tool.mode_changed.connect(_on_mode_changed)
-	_lay_button.pressed.connect(_toggle_mode.bind(RoadTool.Mode.LAY))
-	_remove_button.pressed.connect(_toggle_mode.bind(RoadTool.Mode.REMOVE))
+	_road_tool.mode_changed.connect(func(_mode: RoadTool.Mode) -> void: _update_buttons())
+	_building_tool.use_world(_world)
+	_building_tool.changed.connect(_update_buttons)
+	for mode in _road_buttons:
+		_road_buttons[mode].pressed.connect(_toggle_road_tool.bind(mode))
+	for type in _building_buttons:
+		_building_buttons[type].pressed.connect(_toggle_building_tool.bind(type))
 
 
 func _show_load_error(error: String) -> void:
@@ -55,8 +70,8 @@ func _show_load_error(error: String) -> void:
 	_villager_view.hide()
 	_camera.set_process(false)
 	_camera.set_process_unhandled_input(false)
-	_lay_button.disabled = true
-	_remove_button.disabled = true
+	for button: Button in _road_buttons.values() + _building_buttons.values():
+		button.disabled = true
 	set_process(false)
 
 
@@ -73,7 +88,13 @@ func _process(delta: float) -> void:
 # Runs every frame because the land also moves under a mouse that is still.
 func _update_tile_info() -> void:
 	var tile := Grid.tile_at(get_global_mouse_position())
-	if _map.contains(tile):
+	if _building_tool.is_active():
+		_cursor.hide()
+		var problem := _building_tool.problem()
+		_tile_info.text = "%s\nPoint at the tile in front of the door\n%s" % [
+			Building.RULES[_building_tool.type].label,
+			"Click to build" if problem.is_empty() else problem]
+	elif _map.contains(tile):
 		var problem := _road_tool.problem_at(tile)
 		_cursor.point_at(tile, problem.is_empty())
 		_tile_info.text = _describe(tile)
@@ -86,7 +107,7 @@ func _update_tile_info() -> void:
 
 # A click that no button and no tool wants sends the villager there.
 func _unhandled_input(event: InputEvent) -> void:
-	if _world == null or _road_tool.mode != RoadTool.Mode.OFF:
+	if _world == null or _is_tool_active():
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var tile := Grid.tile_at(get_canvas_transform().affine_inverse() * event.position)
@@ -106,27 +127,55 @@ func _show_notice(text: String) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		# Esc first puts the tool away, and only then leaves the game.
-		if _road_tool.mode != RoadTool.Mode.OFF:
-			_road_tool.set_mode(RoadTool.Mode.OFF)
+		if _is_tool_active():
+			_put_tools_away()
 		else:
 			get_tree().change_scene_to_file("res://src/title/title_screen.tscn")
 
 
-func _toggle_mode(mode: RoadTool.Mode) -> void:
-	_road_tool.set_mode(RoadTool.Mode.OFF if _road_tool.mode == mode else mode)
+func _is_tool_active() -> bool:
+	return _road_tool.mode != RoadTool.Mode.OFF or _building_tool.is_active()
 
 
-func _on_mode_changed(mode: RoadTool.Mode) -> void:
-	_lay_button.set_pressed_no_signal(mode == RoadTool.Mode.LAY)
-	_remove_button.set_pressed_no_signal(mode == RoadTool.Mode.REMOVE)
+func _put_tools_away() -> void:
+	_road_tool.set_mode(RoadTool.Mode.OFF)
+	_building_tool.choose(BuildingTool.NOTHING)
+
+
+# Choosing the tool already in hand puts it away.
+func _toggle_road_tool(mode: RoadTool.Mode) -> void:
+	var was_active := _road_tool.mode == mode
+	_put_tools_away()
+	if not was_active:
+		_road_tool.set_mode(mode)
+	_update_buttons()
+
+
+func _toggle_building_tool(type: Building.Type) -> void:
+	var was_active := _building_tool.type == type
+	_put_tools_away()
+	if not was_active:
+		_building_tool.choose(type)
+	_update_buttons()
+
+
+func _update_buttons() -> void:
+	for mode in _road_buttons:
+		_road_buttons[mode].set_pressed_no_signal(_road_tool.mode == mode)
+	for type in _building_buttons:
+		_building_buttons[type].set_pressed_no_signal(_building_tool.type == type)
 
 
 func _describe(tile: Vector2i) -> String:
 	var title: String = Terrain.RULES[_map.terrain_at(tile)].label
-	if _map.has_tree(tile):
+	if _map.building_at(tile) != null:
+		title = _map.building_at(tile).label()
+	elif _map.has_tree(tile):
 		title += ", tree"
 	elif _map.has_road(tile):
 		title += ", road"
+	if _map.door_at(tile) != null:
+		title += "\nDoor of the %s" % _map.door_at(tile).label()
 	return "%s\nColumn %d, row %d\nWalk: %s   Build: %s" % [
 		title, tile.x, tile.y,
 		"yes" if _map.is_walkable(tile) else "no",
