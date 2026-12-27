@@ -5,7 +5,7 @@ You lay roads, place buildings, and watch carriers keep the village supplied.
 
 Mosswick is an original game. Its name, art, maps, sounds and balance are its own.
 
-**Play:** https://victor-ferrer.github.io/mosswick/ (desktop browser, once milestone 0 is merged and published)
+**Play:** https://victor-ferrer.github.io/mosswick/ (desktop browser)
 
 ## Licence
 
@@ -28,6 +28,11 @@ Every push to `main` runs the tests, builds the web version and publishes it.
 | Folder | Holds |
 |---|---|
 | `src/sim` | Game rules. No nodes, no drawing |
+| `src/view` | Drawing, camera and tile picking |
+| `src/game` | The game screen, which joins rules and view |
 | `src/title` | The title screen |
+| `maps` | Map files |
+| `art` | Images. All placeholders, made by scripts in `tools` |
+| `tools` | Scripts used while developing |
 | `tests` | Automated tests |
 | `docs` | Notes on each milestone |

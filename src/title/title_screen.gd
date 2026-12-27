@@ -19,6 +19,8 @@ var _fireflies: Array[Dictionary] = []
 
 func _ready() -> void:
 	_version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
+	%Play.pressed.connect(_on_play_pressed)
+	%Play.grab_focus()
 	# A fixed seed gives the same forest on every visit.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -42,6 +44,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock.advance(delta)
 	queue_redraw()
+
+
+func _on_play_pressed() -> void:
+	get_tree().change_scene_to_file("res://src/game/game.tscn")
 
 
 func _draw() -> void:
