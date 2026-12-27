@@ -1,15 +1,29 @@
 extends RefCounted
-## The land: a grid where every tile has exactly one terrain type.
+## The land: a grid where every tile has exactly one terrain type, and can also
+## hold a tree or a road.
+
+## Sent after a road is laid or removed.
+signal road_changed(tile: Vector2i)
 
 const Terrain := preload("res://src/sim/terrain.gd")
 
+## The four sides of a tile. A road's links are the sum of the sides where
+## another road touches it, so every combination is a number from 0 to 15.
+const SIDES := {
+	1: Vector2i.UP,
+	2: Vector2i.RIGHT,
+	4: Vector2i.DOWN,
+	8: Vector2i.LEFT,
+}
+
 var name := ""
 var size := Vector2i.ZERO
-## Things standing on the land, as { "type": String, "tile": Vector2i }.
-var objects: Array[Dictionary] = []
 
 # One number per tile, row after row. Tile (x, y) is at y * width + x.
 var _terrain := PackedByteArray()
+# Used as sets: only the keys matter.
+var _trees: Dictionary[Vector2i, bool] = {}
+var _roads: Dictionary[Vector2i, bool] = {}
 
 
 func _init(map_name: String, map_size: Vector2i) -> void:
@@ -32,9 +46,65 @@ func set_terrain(tile: Vector2i, type: int) -> void:
 	_terrain[tile.y * size.x + tile.x] = type
 
 
+func add_tree(tile: Vector2i) -> void:
+	_trees[tile] = true
+
+
+func has_tree(tile: Vector2i) -> bool:
+	return _trees.has(tile)
+
+
+func tree_tiles() -> Array[Vector2i]:
+	return _trees.keys()
+
+
 func is_walkable(tile: Vector2i) -> bool:
-	return contains(tile) and Terrain.RULES[terrain_at(tile)].walkable
+	return contains(tile) and Terrain.RULES[terrain_at(tile)].walkable and not has_tree(tile)
 
 
 func is_buildable(tile: Vector2i) -> bool:
-	return contains(tile) and Terrain.RULES[terrain_at(tile)].buildable
+	return build_problem(tile).is_empty()
+
+
+## Why nothing can be built here, in words for the player. Empty if it can.
+func build_problem(tile: Vector2i) -> String:
+	if not contains(tile):
+		return "Outside the map"
+	var rules: Dictionary = Terrain.RULES[terrain_at(tile)]
+	if not rules.buildable:
+		return "Can't build on %s" % rules.label.to_lower()
+	if has_tree(tile):
+		return "A tree is in the way"
+	if has_road(tile):
+		return "There is a road here"
+	return ""
+
+
+func has_road(tile: Vector2i) -> bool:
+	return _roads.has(tile)
+
+
+## Lays a road if the tile allows it. Returns whether it did.
+func lay_road(tile: Vector2i) -> bool:
+	if not is_buildable(tile):
+		return false
+	_roads[tile] = true
+	road_changed.emit(tile)
+	return true
+
+
+## Removes the road, if there is one. Returns whether it did.
+func remove_road(tile: Vector2i) -> bool:
+	if not _roads.erase(tile):
+		return false
+	road_changed.emit(tile)
+	return true
+
+
+## Which sides of this tile touch another road. See SIDES.
+func road_links(tile: Vector2i) -> int:
+	var links := 0
+	for side: int in SIDES:
+		if has_road(tile + SIDES[side]):
+			links += side
+	return links

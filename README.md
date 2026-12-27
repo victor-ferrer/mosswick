@@ -29,7 +29,7 @@ Every push to `main` runs the tests, builds the web version and publishes it.
 |---|---|
 | `src/sim` | Game rules. No nodes, no drawing |
 | `src/view` | Drawing, camera and tile picking |
-| `src/game` | The game screen, which joins rules and view |
+| `src/game` | The game screen and its tools, which join rules and view |
 | `src/title` | The title screen |
 | `maps` | Map files |
 | `art` | Images. All placeholders, made by scripts in `tools` |

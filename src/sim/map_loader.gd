@@ -88,7 +88,10 @@ static func _read_objects(data: Dictionary, map: GameMap) -> String:
 		var tile := Vector2i(int(item.x), int(item.y))
 		if not map.contains(tile):
 			return "Object %d is outside the map, at column %d, row %d" % [i, tile.x, tile.y]
-		map.objects.append({ "type": item.type, "tile": tile })
+		# Trees are the only object type so far.
+		if not map.is_walkable(tile):
+			return "Object %d can't stand at column %d, row %d: the tile is blocked" % [i, tile.x, tile.y]
+		map.add_tree(tile)
 	return ""
 
 
