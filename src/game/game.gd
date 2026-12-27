@@ -5,16 +5,27 @@ const GameMap := preload("res://src/sim/game_map.gd")
 const Grid := preload("res://src/view/grid.gd")
 const MapLoader := preload("res://src/sim/map_loader.gd")
 const RoadTool := preload("res://src/game/road_tool.gd")
+const SimClock := preload("res://src/sim/sim_clock.gd")
 const Terrain := preload("res://src/sim/terrain.gd")
+const Villager := preload("res://src/sim/villager.gd")
+const World := preload("res://src/sim/world.gd")
 
 const MAP_PATH := "res://maps/first_clearing.json"
+const NOTICE_SECONDS := 2.5
 
 var _map: GameMap
+var _world: World
+var _villager: Villager
+var _clock := SimClock.new()
+var _notice_left := 0.0
 
 @onready var _cursor: Node2D = $TileCursor
 @onready var _camera: Camera2D = $MapCamera
 @onready var _road_tool: RoadTool = $RoadTool
+@onready var _path_view: Node2D = $PathView
+@onready var _villager_view: Sprite2D = $Standing/VillagerView
 @onready var _tile_info: Label = %TileInfo
+@onready var _notice: Label = %Notice
 @onready var _lay_button: Button = %LayRoad
 @onready var _remove_button: Button = %RemoveRoad
 
@@ -27,7 +38,10 @@ func _ready() -> void:
 	_map = result.map
 	$TerrainView.show_map(_map)
 	$RoadView.show_map(_map)
-	$TreeView.show_map(_map)
+	$Standing/TreeView.show_map(_map)
+	_world = World.new(_map)
+	_villager = _world.add_villager(_world.middle_tile())
+	_villager_view.follow(_villager)
 	_camera.set_bounds(Rect2(Vector2.ZERO, _map.size * Grid.TILE_SIZE))
 	_road_tool.use_map(_map)
 	_road_tool.mode_changed.connect(_on_mode_changed)
@@ -38,6 +52,7 @@ func _ready() -> void:
 func _show_load_error(error: String) -> void:
 	_tile_info.text = "The map could not be loaded.\n" + error
 	_cursor.hide()
+	_villager_view.hide()
 	_camera.set_process(false)
 	_camera.set_process_unhandled_input(false)
 	_lay_button.disabled = true
@@ -45,8 +60,18 @@ func _show_load_error(error: String) -> void:
 	set_process(false)
 
 
-# Checked every frame because the land also moves under a mouse that is still.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	for i in _clock.advance(delta):
+		_world.tick()
+	_villager_view.update_view(_clock.fraction())
+	_path_view.update_view(_villager)
+	_notice_left -= delta
+	_notice.visible = _notice_left > 0.0
+	_update_tile_info()
+
+
+# Runs every frame because the land also moves under a mouse that is still.
+func _update_tile_info() -> void:
 	var tile := Grid.tile_at(get_global_mouse_position())
 	if _map.contains(tile):
 		var problem := _road_tool.problem_at(tile)
@@ -57,6 +82,25 @@ func _process(_delta: float) -> void:
 	else:
 		_cursor.hide()
 		_tile_info.text = _map.name
+
+
+# A click that no button and no tool wants sends the villager there.
+func _unhandled_input(event: InputEvent) -> void:
+	if _world == null or _road_tool.mode != RoadTool.Mode.OFF:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var tile := Grid.tile_at(get_canvas_transform().affine_inverse() * event.position)
+		if _world.send(_villager, tile):
+			_notice_left = 0.0
+		elif not _map.is_walkable(tile):
+			_show_notice("Nobody can stand there")
+		else:
+			_show_notice("There is no way to get there")
+
+
+func _show_notice(text: String) -> void:
+	_notice.text = text
+	_notice_left = NOTICE_SECONDS
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

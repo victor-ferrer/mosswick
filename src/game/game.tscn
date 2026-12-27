@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://src/game/game.gd" id="1"]
 [ext_resource type="Script" path="res://src/view/terrain_view.gd" id="2"]
@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://src/view/tree_view.gd" id="8"]
 [ext_resource type="TileSet" path="res://art/trees.tres" id="9"]
 [ext_resource type="Script" path="res://src/game/road_tool.gd" id="10"]
+[ext_resource type="Script" path="res://src/view/path_view.gd" id="11"]
+[ext_resource type="Script" path="res://src/view/villager_view.gd" id="12"]
+[ext_resource type="Texture2D" path="res://art/villager.png" id="13"]
 
 [sub_resource type="InputEventKey" id="key_r"]
 keycode = 82
@@ -36,11 +39,25 @@ texture_filter = 1
 tile_set = ExtResource("7")
 script = ExtResource("6")
 
-[node name="TreeView" type="TileMapLayer" parent="."]
+[node name="PathView" type="Node2D" parent="."]
+script = ExtResource("11")
+
+[node name="Standing" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="TreeView" type="TileMapLayer" parent="Standing"]
 y_sort_enabled = true
 texture_filter = 1
 tile_set = ExtResource("9")
 script = ExtResource("8")
+
+[node name="VillagerView" type="Sprite2D" parent="Standing"]
+texture_filter = 1
+texture = ExtResource("13")
+offset = Vector2(0, -22)
+hframes = 4
+vframes = 3
+script = ExtResource("12")
 
 [node name="RoadTool" type="Node2D" parent="."]
 script = ExtResource("10")
@@ -72,6 +89,23 @@ theme_override_constants/margin_bottom = 8
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="Notice" type="Label" parent="Interface"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 24.0
+offset_right = 250.0
+offset_bottom = 60.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.15, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
 [node name="Help" type="Label" parent="Interface"]
 anchors_preset = 2
 anchor_top = 1.0
@@ -83,7 +117,7 @@ offset_bottom = -16.0
 grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.15, 1)
 theme_override_constants/outline_size = 6
-text = "Move: WASD, arrows or right-drag    Zoom: wheel    Back: Esc"
+text = "Send villager: click    Move: WASD, arrows or right-drag    Zoom: wheel    Back: Esc"
 
 [node name="Tools" type="HBoxContainer" parent="Interface"]
 anchors_preset = 3
