@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://src/game/game.gd" id="1"]
 [ext_resource type="Script" path="res://src/view/terrain_view.gd" id="2"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://src/view/path_view.gd" id="11"]
 [ext_resource type="Script" path="res://src/view/villager_view.gd" id="12"]
 [ext_resource type="Texture2D" path="res://art/villager.png" id="13"]
+[ext_resource type="Script" path="res://src/view/building_view.gd" id="14"]
+[ext_resource type="Script" path="res://src/game/building_tool.gd" id="15"]
 
 [sub_resource type="InputEventKey" id="key_r"]
 keycode = 82
@@ -25,6 +27,24 @@ events = [SubResource("key_r")]
 
 [sub_resource type="Shortcut" id="shortcut_x"]
 events = [SubResource("key_x")]
+
+[sub_resource type="InputEventKey" id="key_1"]
+keycode = 49
+
+[sub_resource type="Shortcut" id="shortcut_1"]
+events = [SubResource("key_1")]
+
+[sub_resource type="InputEventKey" id="key_2"]
+keycode = 50
+
+[sub_resource type="Shortcut" id="shortcut_2"]
+events = [SubResource("key_2")]
+
+[sub_resource type="InputEventKey" id="key_3"]
+keycode = 51
+
+[sub_resource type="Shortcut" id="shortcut_3"]
+events = [SubResource("key_3")]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -51,6 +71,10 @@ texture_filter = 1
 tile_set = ExtResource("9")
 script = ExtResource("8")
 
+[node name="BuildingView" type="Node2D" parent="Standing"]
+y_sort_enabled = true
+script = ExtResource("14")
+
 [node name="VillagerView" type="Sprite2D" parent="Standing"]
 texture_filter = 1
 texture = ExtResource("13")
@@ -61,6 +85,9 @@ script = ExtResource("12")
 
 [node name="RoadTool" type="Node2D" parent="."]
 script = ExtResource("10")
+
+[node name="BuildingTool" type="Node2D" parent="."]
+script = ExtResource("15")
 
 [node name="TileCursor" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -107,17 +134,21 @@ theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
 [node name="Help" type="Label" parent="Interface"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -44.0
-offset_right = 800.0
-offset_bottom = -16.0
-grow_vertical = 0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -340.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 120.0
+grow_horizontal = 0
 theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.15, 1)
 theme_override_constants/outline_size = 6
-text = "Send villager: click    Move: WASD, arrows or right-drag    Zoom: wheel    Back: Esc"
+text = "Send villager: click
+Move: WASD, arrows or right-drag
+Zoom: wheel
+Back: Esc"
+horizontal_alignment = 2
 
 [node name="Tools" type="HBoxContainer" parent="Interface"]
 anchors_preset = 3
@@ -125,7 +156,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -324.0
+offset_left = -782.0
 offset_top = -60.0
 offset_right = -16.0
 offset_bottom = -16.0
@@ -133,6 +164,42 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
+
+[node name="PlaceStorehouse" type="Button" parent="Interface/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(142, 44)
+layout_mode = 2
+tooltip_text = "Click to place it"
+focus_mode = 0
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
+toggle_mode = true
+shortcut = SubResource("shortcut_1")
+text = "Storehouse (1)"
+
+[node name="PlaceFarm" type="Button" parent="Interface/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(142, 44)
+layout_mode = 2
+tooltip_text = "Click to place it"
+focus_mode = 0
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
+toggle_mode = true
+shortcut = SubResource("shortcut_2")
+text = "Farm (2)"
+
+[node name="PlaceMill" type="Button" parent="Interface/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(142, 44)
+layout_mode = 2
+tooltip_text = "Click to place it"
+focus_mode = 0
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
+toggle_mode = true
+shortcut = SubResource("shortcut_3")
+text = "Mill (3)"
 
 [node name="LayRoad" type="Button" parent="Interface/Tools"]
 unique_name_in_owner = true

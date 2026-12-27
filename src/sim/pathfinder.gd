@@ -3,10 +3,12 @@ extends RefCounted
 
 const GameMap := preload("res://src/sim/game_map.gd")
 
+var _map: GameMap
 var _grid := AStarGrid2D.new()
 
 
 func _init(map: GameMap) -> void:
+	_map = map
 	_grid.region = Rect2i(Vector2i.ZERO, map.size)
 	# Diagonal steps are allowed only if both tiles beside them are free, so
 	# nobody squeezes past the corner of a tree or a lake.
@@ -14,10 +16,15 @@ func _init(map: GameMap) -> void:
 	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.update()
-	for y in map.size.y:
-		for x in map.size.x:
+	refresh(_grid.region)
+
+
+## Looks again at which tiles in this area can be walked on.
+func refresh(area: Rect2i) -> void:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			var tile := Vector2i(x, y)
-			_grid.set_point_solid(tile, not map.is_walkable(tile))
+			_grid.set_point_solid(tile, not _map.is_walkable(tile))
 
 
 ## The tiles to walk, with both ends included. Empty if there is no way.

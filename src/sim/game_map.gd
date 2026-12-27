@@ -1,14 +1,17 @@
 extends RefCounted
 ## The land: a grid where every tile has exactly one terrain type, and can also
-## hold a tree or a road.
+## hold a tree, a road or part of a building.
 
 ## Sent after a road is laid or removed.
 signal road_changed(tile: Vector2i)
+## Sent after a building is placed.
+signal building_placed(building: Building)
 
+const Building := preload("res://src/sim/building.gd")
 const Terrain := preload("res://src/sim/terrain.gd")
 
 ## The four sides of a tile. A road's links are the sum of the sides where
-## another road touches it, so every combination is a number from 0 to 15.
+## another road or a door touches it, so every combination is a number from 0 to 15.
 const SIDES := {
 	1: Vector2i.UP,
 	2: Vector2i.RIGHT,
@@ -18,12 +21,15 @@ const SIDES := {
 
 var name := ""
 var size := Vector2i.ZERO
+var buildings: Array[Building] = []
 
 # One number per tile, row after row. Tile (x, y) is at y * width + x.
 var _terrain := PackedByteArray()
 # Used as sets: only the keys matter.
 var _trees: Dictionary[Vector2i, bool] = {}
 var _roads: Dictionary[Vector2i, bool] = {}
+# Every covered tile, with the building that covers it.
+var _covered: Dictionary[Vector2i, Building] = {}
 
 
 func _init(map_name: String, map_size: Vector2i) -> void:
@@ -59,7 +65,8 @@ func tree_tiles() -> Array[Vector2i]:
 
 
 func is_walkable(tile: Vector2i) -> bool:
-	return contains(tile) and Terrain.RULES[terrain_at(tile)].walkable and not has_tree(tile)
+	return (contains(tile) and Terrain.RULES[terrain_at(tile)].walkable
+			and not has_tree(tile) and building_at(tile) == null)
 
 
 func is_buildable(tile: Vector2i) -> bool:
@@ -75,6 +82,8 @@ func build_problem(tile: Vector2i) -> String:
 		return "Can't build on %s" % rules.label.to_lower()
 	if has_tree(tile):
 		return "A tree is in the way"
+	if building_at(tile) != null:
+		return "The %s is in the way" % building_at(tile).label()
 	if has_road(tile):
 		return "There is a road here"
 	return ""
@@ -101,10 +110,50 @@ func remove_road(tile: Vector2i) -> bool:
 	return true
 
 
-## Which sides of this tile touch another road. See SIDES.
+## The building that covers this tile, or null.
+func building_at(tile: Vector2i) -> Building:
+	return _covered.get(tile)
+
+
+## The building whose door opens onto this tile, or null.
+func door_at(tile: Vector2i) -> Building:
+	for building in buildings:
+		if building.entrance() == tile:
+			return building
+	return null
+
+
+## Why this building can't go here, in words for the player. Empty if it can.
+func placement_problem(building: Building) -> String:
+	for tile in Building.tiles_in(building.area()):
+		var problem := build_problem(tile)
+		if not problem.is_empty():
+			return problem
+		if door_at(tile) != null:
+			return "That would block the door of the %s" % door_at(tile).label()
+	if not is_walkable(building.entrance()):
+		return "The door needs free ground in front of it"
+	return ""
+
+
+## Places a building if the ground allows it. Returns whether it did.
+func place_building(building: Building) -> bool:
+	if not placement_problem(building).is_empty():
+		return false
+	buildings.append(building)
+	for tile in Building.tiles_in(building.area()):
+		_covered[tile] = building
+	building_placed.emit(building)
+	return true
+
+
+## Which sides of this tile touch another road or a door. See SIDES.
 func road_links(tile: Vector2i) -> int:
 	var links := 0
 	for side: int in SIDES:
 		if has_road(tile + SIDES[side]):
 			links += side
+	# Doors are always above their entrance.
+	if door_at(tile) != null:
+		links |= 1
 	return links

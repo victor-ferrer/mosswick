@@ -1,6 +1,7 @@
 extends RefCounted
 ## Everything in the game that follows rules: the land and who lives on it.
 
+const Building := preload("res://src/sim/building.gd")
 const GameMap := preload("res://src/sim/game_map.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Villager := preload("res://src/sim/villager.gd")
@@ -14,6 +15,7 @@ var _pathfinder: Pathfinder
 func _init(world_map: GameMap) -> void:
 	map = world_map
 	_pathfinder = Pathfinder.new(map)
+	map.building_placed.connect(_on_building_placed)
 
 
 func add_villager(tile: Vector2i) -> Villager:
@@ -30,6 +32,28 @@ func send(villager: Villager, to: Vector2i) -> bool:
 		return false
 	villager.follow(path)
 	return true
+
+
+## Why this building can't go here, in words for the player. Empty if it can.
+func placement_problem(building: Building) -> String:
+	for villager in villagers:
+		if building.area().has_point(villager.tile) or building.area().has_point(villager.next_tile):
+			return "Someone is standing there"
+	return map.placement_problem(building)
+
+
+## Places a building if it fits. Returns whether it did.
+func place_building(building: Building) -> bool:
+	return placement_problem(building).is_empty() and map.place_building(building)
+
+
+# Anyone on the move may have planned to walk where the building now stands.
+func _on_building_placed(building: Building) -> void:
+	_pathfinder.refresh(building.area())
+	for villager in villagers:
+		if villager.is_walking() and not send(villager, villager.destination()):
+			# There is no way left, so they stop at the end of this step.
+			villager.follow([villager.next_tile])
 
 
 ## The walkable tile closest to the middle of the map, or (-1, -1) if the whole
