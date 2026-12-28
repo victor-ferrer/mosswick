@@ -33,7 +33,7 @@ The mouse holds the door, not the corner of the building. You think "the road co
 
 ## Exercise (optional)
 
-Let the player remove a building.
+Let the player remove a building. (Milestone 6.5 adds this to the game. Try it yourself first, then compare.)
 
 1. Add `remove_building(building)` and a `building_removed` signal to `GameMap`.
 2. Test that its tiles are walkable and buildable again.

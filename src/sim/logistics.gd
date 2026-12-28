@@ -5,6 +5,7 @@ extends RefCounted
 ## can be served, and collect only when nobody is waiting for something.
 
 signal carrier_added(carrier: Carrier)
+signal carrier_removed(carrier: Carrier)
 
 ## Ticks between two carriers leaving the same home, so they don't walk on top
 ## of each other.
@@ -26,6 +27,7 @@ func _init(map: GameMap) -> void:
 	_map = map
 	_roads = RoadNetwork.new(map)
 	map.building_placed.connect(_on_building_placed)
+	map.building_removed.connect(_on_building_removed)
 
 
 func tick() -> void:
@@ -59,6 +61,48 @@ func _on_building_placed(building: Building) -> void:
 		var carrier := Carrier.new(building)
 		carriers.append(carrier)
 		carrier_added.emit(carrier)
+
+
+# Its carriers leave, and nobody keeps a job that has to do with it.
+func _on_building_removed(building: Building) -> void:
+	_next_leaving.erase(building)
+	for carrier: Carrier in carriers.duplicate():
+		if carrier.home == building:
+			_give_up(carrier)
+			carriers.erase(carrier)
+			carrier_removed.emit(carrier)
+	for carrier in carriers:
+		if carrier.delivery == null:
+			continue
+		if carrier.delivery.to == building or (
+				carrier.is_fetching() and carrier.delivery.from == building):
+			_give_up(carrier)
+			if carrier.is_walking():
+				_send_to_target(carrier)
+		elif carrier.delivery.from == building:
+			# Already picked up, so the delivery goes on without its origin.
+			carrier.delivery.from = null
+	_forget_requests(building)
+
+
+# Drops the pending deliveries that made sense only with this building.
+func _forget_requests(building: Building) -> void:
+	for delivery: Delivery in deliveries.duplicate():
+		if delivery.status == Delivery.Status.ON_ITS_WAY:
+			continue
+		if delivery.from == building:
+			delivery.from = null
+		if delivery.collects_from == building:
+			deliveries.erase(delivery)
+		elif delivery.to == building:
+			# Another Storehouse can collect instead, if there is one.
+			var other: Building = null
+			if delivery.is_collection():
+				other = _storehouse_for(delivery.collects_from)
+			if other == null:
+				deliveries.erase(delivery)
+			else:
+				delivery.to = other
 
 
 # --- Requests ---
@@ -263,7 +307,7 @@ func _send_to_target(carrier: Carrier) -> void:
 	carrier.follow(path)
 
 
-# The road is broken. The request goes back in the list for someone else. A
+# The job can't be done. The request goes back in the list for someone else. A
 # carrier with full hands keeps the goods until a Storehouse can be reached.
 func _give_up(carrier: Carrier) -> void:
 	if carrier.delivery == null:

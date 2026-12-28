@@ -140,7 +140,7 @@ func test_wheel_over_the_task_list_does_not_zoom() -> void:
 
 func test_escape_puts_the_tool_away() -> void:
 	await _open_game()
-	var button: Button = _game.get_node("%Toolbar/lay_road")
+	var button: Button = _game.get_node("%Toolbox").button_for(&"lay_road")
 	await _press_key(KEY_R)
 	check_true(button.button_pressed, "tool in hand")
 	await _press_key(KEY_ESCAPE)
@@ -176,9 +176,54 @@ func test_keys_move_the_camera() -> void:
 	check_true(_camera.position.x > before.x, "D moves it to the right")
 
 
-func test_every_building_has_a_button_with_its_key() -> void:
+func test_every_tool_has_an_icon_a_name_and_a_key() -> void:
 	await _open_game()
+	var toolbox: Toolbox = _game.get_node("%Toolbox")
+	var actions: Array[StringName] = [
+		Toolbox.LAY_ROAD, Toolbox.REMOVE_ROAD, Toolbox.REMOVE_BUILDING,
+	]
 	for type in Catalog.BUILDINGS:
-		var button: Button = _game.get_node("%Toolbar").get_node(String(type.action))
-		check_true(button.text.begins_with(type.label), button.text)
-		check_true(not Messages.key_for(type.action).is_empty(), "key for %s" % type.label)
+		actions.append(type.action)
+	for action in actions:
+		var button := toolbox.button_for(action)
+		check_true(button != null and button.icon != null, "icon for %s" % action)
+		check_true(not button.label.is_empty(), "name for %s" % action)
+		check_true(not Messages.key_for(action).is_empty(), "key for %s" % action)
+
+
+func test_the_title_names_the_tool_under_the_mouse() -> void:
+	await _open_game()
+	var toolbox: Toolbox = _game.get_node("%Toolbox")
+	var title: Label = toolbox.get_node("Margin/Rows/Title")
+	await _move_mouse(toolbox.button_for(&"place_mill").get_global_rect().get_center())
+	check_true(title.text.begins_with("Mill"), title.text)
+	await _move_mouse(_on_screen(_villager.tile))
+	check_equal(title.text, "Toolbox", "title with nothing chosen")
+
+
+func test_clicking_an_icon_takes_the_tool() -> void:
+	await _open_game()
+	var before := _villager.destination()
+	var button: ToolButton = _game.get_node("%Toolbox").button_for(&"place_farm")
+	await _click(button.get_global_rect().get_center())
+	check_true(button.button_pressed, "in hand")
+	check_equal(_villager.destination(), before, "the villager stays")
+	await _click(button.get_global_rect().get_center())
+	check_true(not button.button_pressed, "put away by a second click")
+
+
+func test_removing_a_building() -> void:
+	await _open_game()
+	var before := _villager.destination()
+	var entrance := _villager.tile + Vector2i(-4, 1)
+	await _press_key(KEY_1)
+	await _click(_on_screen(entrance))
+	check_equal(_map.buildings.size(), 1, "placed")
+	await _press_key(KEY_B)
+	await _click(_on_screen(entrance))
+	check_equal(_map.buildings.size(), 1, "a click beside it does nothing")
+	await _click(_on_screen(entrance + Vector2i.UP))
+	check_equal(_map.buildings.size(), 0, "removed")
+	check_equal(_villager.destination(), before, "the villager stays")
+	await wait_frames(2)
+	check_equal(_game.get_node("Standing/BuildingView").get_child_count(), 0, "sprites left")

@@ -14,6 +14,7 @@ func _init(world_map: GameMap) -> void:
 	_pathfinder = Pathfinder.new(map)
 	logistics = Logistics.new(map)
 	map.building_placed.connect(_on_building_placed)
+	map.building_removed.connect(_on_building_removed)
 
 
 func add_villager(tile: Vector2i) -> Villager:
@@ -53,6 +54,10 @@ func _on_building_placed(building: Building) -> void:
 		if villager.is_walking() and not send(villager, villager.destination()):
 			# There is no way left, so they stop at the end of this step.
 			villager.follow([villager.next_tile])
+
+
+func _on_building_removed(building: Building) -> void:
+	_pathfinder.refresh(building.area())
 
 
 ## The walkable tile closest to the middle of the map, or (-1, -1) if the whole

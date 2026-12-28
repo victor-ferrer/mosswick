@@ -5,11 +5,13 @@
 [ext_resource type="Script" path="res://src/sim/building_type.gd" id="3_j5x2k"]
 [ext_resource type="Script" path="res://src/sim/item_type.gd" id="4_hv1c6"]
 [ext_resource type="Resource" path="res://data/items/grain.tres" id="5_3iw88"]
+[ext_resource type="Texture2D" path="res://art/icons/place_mill.png" id="icon"]
 
 [resource]
 script = ExtResource("3_j5x2k")
 label = "Mill"
 picture = ExtResource("2_qw1qp")
+icon = ExtResource("icon")
 action = &"place_mill"
 size = Vector2i(2, 2)
 uses = ExtResource("5_3iw88")

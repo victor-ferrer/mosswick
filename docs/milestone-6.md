@@ -34,5 +34,5 @@ Add a building of your own that turns flour into something new.
 
 1. Choose something that belongs in Mosswick. Acorn cakes, perhaps.
 2. Make files for the item and the building in `data`, by copying the ones for flour and the Mill, and add them to `Catalog`. Run the tests and see what they ask for.
-3. Draw it in `tools/make_building_art.gd`, and add an input action for its key in the project settings. The button appears by itself.
+3. Draw it in `tools/make_building_art.gd` and its icon in `tools/make_icon_art.gd`. Add an input action for its key in the project settings. The button appears in the toolbox by itself.
 4. You shouldn't need to change `logistics.gd` at all. Why not?
