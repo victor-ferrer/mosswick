@@ -1,5 +1,6 @@
 extends VBoxContainer
 ## Lists the pending deliveries, oldest first. Click one to see where it is.
+## Deliveries that say exactly the same share a row, except those on their way.
 
 signal task_chosen(delivery: Delivery)
 
@@ -15,8 +16,9 @@ const MOVING := Color("b8f0a0")
 
 var _logistics: Logistics
 var _seconds_left := 0.0
-# The delivery shown in each row.
+# The delivery shown in each row, and how many share it.
 var _shown: Array[Delivery] = []
+var _counts: Array[int] = []
 
 @onready var _toggle: Button = $Toggle
 @onready var _scroll: ScrollContainer = $Scroll
@@ -41,19 +43,33 @@ func _process(delta: float) -> void:
 # Rows are kept and filled again. Making new ones each time would lose a click
 # that is half done.
 func _update() -> void:
-	_shown = _logistics.deliveries.duplicate()
-	_toggle.text = "Tasks: %d (T)" % _shown.size()
+	_group(_logistics.deliveries)
+	_toggle.text = "Tasks: %d (T)" % _logistics.deliveries.size()
 	while _rows.get_child_count() < _shown.size():
 		_rows.add_child(_new_row(_rows.get_child_count()))
 	for i in _rows.get_child_count():
 		var row: Button = _rows.get_child(i)
 		row.visible = i < _shown.size()
 		if row.visible:
-			_fill(row, _shown[i])
+			_fill(row, _shown[i], _counts[i])
 	# The list stops clicks from reaching the map, so it is only as tall as it
 	# needs to be.
 	var space := size.y - _toggle.size.y - get_theme_constant("separation")
 	_scroll.custom_minimum_size.y = minf(_rows.get_combined_minimum_size().y, space)
+
+
+func _group(deliveries: Array[Delivery]) -> void:
+	_shown.clear()
+	_counts.clear()
+	var row_of := {}
+	for delivery in deliveries:
+		var key := [delivery.goods, delivery.from, delivery.to, delivery.status]
+		if row_of.has(key) and delivery.status != Delivery.Status.ON_ITS_WAY:
+			_counts[row_of[key]] += 1
+		else:
+			row_of[key] = _shown.size()
+			_shown.append(delivery)
+			_counts.append(1)
 
 
 func _new_row(index: int) -> Button:
@@ -66,11 +82,12 @@ func _new_row(index: int) -> Button:
 	return row
 
 
-func _fill(row: Button, delivery: Delivery) -> void:
+func _fill(row: Button, delivery: Delivery, count: int) -> void:
 	var route := "to %s" % delivery.to.label()
 	if delivery.from != null:
 		route = "%s to %s" % [delivery.from.label(), delivery.to.label()]
-	row.text = "%s: %s\n%s, %d s" % [Goods.LABELS[delivery.goods], route,
+	var amount := "" if count == 1 else "%d " % count
+	row.text = "%s%s: %s\n%s, %d s" % [amount, Goods.LABELS[delivery.goods], route,
 			Delivery.LABELS[delivery.status], delivery.ticks_waited / SimClock.TICKS_PER_SECOND]
 	var colour := WAITING
 	if delivery.is_stuck():
