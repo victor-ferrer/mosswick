@@ -1,28 +1,51 @@
 extends RefCounted
 ## A building on the map, and the rules shared by each type.
 
+const Goods := preload("res://src/sim/goods.gd")
+
 enum Type { STOREHOUSE, FARM, MILL }
 
 ## "size" is the ground it covers. "door" is the column of the door, counted
-## from the left. The door is always on the bottom edge.
+## from the left. The door is always on the bottom edge. "starts_with" is what
+## is inside when it is built, and "wants" is how much it tries to keep.
 const RULES := {
-	Type.STOREHOUSE: { "label": "Storehouse", "size": Vector2i(3, 2), "door": 1 },
-	Type.FARM: { "label": "Farm", "size": Vector2i(3, 3), "door": 0 },
-	Type.MILL: { "label": "Mill", "size": Vector2i(2, 2), "door": 0 },
+	Type.STOREHOUSE: { "label": "Storehouse", "size": Vector2i(3, 2), "door": 1,
+			"starts_with": {}, "wants": {} },
+	Type.FARM: { "label": "Farm", "size": Vector2i(3, 3), "door": 0,
+			"starts_with": { Goods.Type.GRAIN: 10 }, "wants": {} },
+	Type.MILL: { "label": "Mill", "size": Vector2i(2, 2), "door": 0,
+			"starts_with": {}, "wants": { Goods.Type.GRAIN: 6 } },
 }
 
 var type: Type
 ## The top left tile.
 var tile: Vector2i
 
+# How many of each item are inside.
+var _stock := {}
+
 
 func _init(building_type: Type, top_left: Vector2i) -> void:
 	type = building_type
 	tile = top_left
+	_stock = RULES[type].starts_with.duplicate()
 
 
 func label() -> String:
 	return RULES[type].label
+
+
+## How many of each item it tries to keep.
+func wanted() -> Dictionary:
+	return RULES[type].wants
+
+
+func amount_of(goods: int) -> int:
+	return _stock.get(goods, 0)
+
+
+func change_amount(goods: int, by: int) -> void:
+	_stock[goods] = amount_of(goods) + by
 
 
 ## The ground it covers.

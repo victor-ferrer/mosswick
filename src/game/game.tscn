@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/game/game.gd" id="1"]
 [ext_resource type="Script" path="res://src/view/terrain_view.gd" id="2"]
@@ -11,10 +11,11 @@
 [ext_resource type="TileSet" path="res://art/trees.tres" id="9"]
 [ext_resource type="Script" path="res://src/game/road_tool.gd" id="10"]
 [ext_resource type="Script" path="res://src/view/path_view.gd" id="11"]
-[ext_resource type="Script" path="res://src/view/villager_view.gd" id="12"]
-[ext_resource type="Texture2D" path="res://art/villager.png" id="13"]
+[ext_resource type="PackedScene" path="res://src/view/villager_view.tscn" id="12"]
 [ext_resource type="Script" path="res://src/view/building_view.gd" id="14"]
 [ext_resource type="Script" path="res://src/game/building_tool.gd" id="15"]
+[ext_resource type="Script" path="res://src/view/highlight.gd" id="16"]
+[ext_resource type="Script" path="res://src/game/task_panel.gd" id="17"]
 
 [sub_resource type="InputEventKey" id="key_r"]
 keycode = 82
@@ -46,6 +47,12 @@ keycode = 51
 [sub_resource type="Shortcut" id="shortcut_3"]
 events = [SubResource("key_3")]
 
+[sub_resource type="InputEventKey" id="key_t"]
+keycode = 84
+
+[sub_resource type="Shortcut" id="shortcut_t"]
+events = [SubResource("key_t")]
+
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
 
@@ -75,13 +82,10 @@ script = ExtResource("8")
 y_sort_enabled = true
 script = ExtResource("14")
 
-[node name="VillagerView" type="Sprite2D" parent="Standing"]
-texture_filter = 1
-texture = ExtResource("13")
-offset = Vector2(0, -22)
-hframes = 4
-vframes = 3
-script = ExtResource("12")
+[node name="VillagerView" parent="Standing" instance=ExtResource("12")]
+
+[node name="Highlight" type="Node2D" parent="."]
+script = ExtResource("16")
 
 [node name="RoadTool" type="Node2D" parent="."]
 script = ExtResource("10")
@@ -224,3 +228,39 @@ theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
 toggle_mode = true
 shortcut = SubResource("shortcut_x")
 text = "Remove road (X)"
+
+[node name="TaskPanel" type="VBoxContainer" parent="Interface"]
+unique_name_in_owner = true
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -296.0
+offset_top = 128.0
+offset_right = -16.0
+offset_bottom = -76.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("17")
+
+[node name="Toggle" type="Button" parent="Interface/TaskPanel"]
+layout_mode = 2
+tooltip_text = "Show or hide the pending tasks"
+focus_mode = 0
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
+toggle_mode = true
+button_pressed = true
+shortcut = SubResource("shortcut_t")
+text = "Tasks: 0 (T)"
+
+[node name="Scroll" type="ScrollContainer" parent="Interface/TaskPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Interface/TaskPanel/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
