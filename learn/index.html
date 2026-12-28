@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>How Mosswick was made</title>
-<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of seven milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. Also a game development tutorial.">
+<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of seven milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -32,7 +32,8 @@ button{font:700 16px "Nunito Sans",sans-serif;min-height:44px;padding:8px 18px;b
 .hero a{display:inline-block;margin:0 12px 10px 0;padding:11px 20px;font-weight:700;color:var(--cream);border:2px solid var(--cream);text-decoration:none}
 .hero a.go{background:#f2c665;border-color:#f2c665;color:#17302b}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero img{order:-1;max-height:46vh}}
-nav{background:var(--rust);position:sticky;top:0;z-index:2}nav div{display:flex;overflow-x:auto;padding:0 max(5vw,16px)}
+nav{background:var(--rust);position:sticky;top:0;z-index:2;display:flex;padding-right:max(5vw,16px)}nav div{flex:1;display:flex;overflow-x:auto;padding-left:max(5vw,16px)}
+nav select{flex:none;font:700 16px "Nunito Sans",sans-serif;min-height:44px;margin:2px 0 2px 10px;padding:0 8px;border:2px solid #1b0d05;border-radius:0;background:var(--cream);color:#1b0d05;color-scheme:light}
 nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 14px}nav a:hover{background:#d98653}
 @media(max-width:900px){nav{position:static}}
 </style>
@@ -47,7 +48,7 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 </header>
 <nav aria-label="Milestones"><div>
 <a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#you">Your turn</a>
-</div></nav>
+</div><select id="lang" aria-label="Language / Idioma"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select></nav>
 
 <style>
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:26px 0}
@@ -255,22 +256,36 @@ godot --headless --path . --script res://tests/run_tests.gd</code></pre>
 </div></div>
 </div></section>
 
+<script src="es.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
+// Language. Remembers the English text and swaps each piece for its translation in es.js.
+const ES=window.ES||{},KEY='mosswick-guide-language';let lang='en';
+const t=s=>lang==='es'&&Object.hasOwn(ES,s)?ES[s]:s;
+const num=(n,d)=>n.toLocaleString(lang,{minimumFractionDigits:d,maximumFractionDigits:d});
+const pieces=[],labels=[],walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walk.nextNode()){const n=walk.currentNode;if(n.data.trim()&&!n.parentElement.closest('script,style,pre,code,select,output,button'))pieces.push([n,n.data,n.data.trim()])}
+for(const e of document.querySelectorAll('img[alt],nav,svg[aria-label]')){const a=e.alt!==undefined?'alt':'aria-label';labels.push([e,a,e.getAttribute(a)])}
+const title=document.title,redraw=[];
+const setLang=l=>{lang=l;document.documentElement.lang=l;$('lang').value=l;document.title=t(title);
+ for(const [n,all,key] of pieces)n.data=all.replace(key,()=>t(key));
+ for(const [e,a,key] of labels)e.setAttribute(a,t(key));
+ redraw.forEach(f=>f())};
 // Tests per milestone
-$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49]]
- .map(([n,t])=>`<div>${n}<i style="width:${t/49*100}%">${t}${t===49?' tests':''}</i></div>`).join('');
+redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49]]
+ .map(([n,c])=>`<div>${t(n)}<i style="width:${c/49*100}%">${c}${c===49?' '+t('tests'):''}</i></div>`).join(''));
 
 // Tile picking
 const pick=$('pick'),shades=['#6f9a4f','#6a944b','#749f54'];let cells='';
 for(let y=0;y<4;y++)for(let x=0;x<6;x++)cells+=`<rect x="${x*64}" y="${y*48}" width="64" height="48" fill="${shades[(x*2+y*5)%3]}" stroke="#547a3c"/>`;
 pick.innerHTML=cells+'<rect id="cur" width="61" height="45" fill="#ffe9a855" stroke="#ffe9a8" stroke-width="3"/><circle id="dot" r="4" fill="#17302b"/>';
-const point=(px,py)=>{const x=Math.min(383,Math.max(0,px)),y=Math.min(191,Math.max(0,py)),c=Math.floor(x/64),r=Math.floor(y/48);
+let seen=[222,115];
+const point=(px,py)=>{seen=[px,py];const x=Math.min(383,Math.max(0,px)),y=Math.min(191,Math.max(0,py)),c=Math.floor(x/64),r=Math.floor(y/48);
  $('cur').setAttribute('x',c*64+1.5);$('cur').setAttribute('y',r*48+1.5);$('dot').setAttribute('cx',x);$('dot').setAttribute('cy',y);
- $('pickout').innerHTML=`${Math.round(x)} / 64 = ${(x/64).toFixed(2)}, so column ${c}<br>${Math.round(y)} / 48 = ${(y/48).toFixed(2)}, so row ${r}`};
+ $('pickout').innerHTML=`${Math.round(x)} / 64 = ${num(x/64,2)}, ${t('so column')} ${c}<br>${Math.round(y)} / 48 = ${num(y/48,2)}, ${t('so row')} ${r}`};
 const at=e=>{const b=pick.getBoundingClientRect();point((e.clientX-b.left)/b.width*384,(e.clientY-b.top)/b.height*192)};
-pick.addEventListener('pointermove',at);pick.addEventListener('pointerdown',at);point(222,115);
+pick.addEventListener('pointermove',at);pick.addEventListener('pointerdown',at);redraw.push(()=>point(...seen));
 
 // Road shapes
 const W=5,H=4,road=new Set([6,7,8,12,17]),box=$('roads');
@@ -278,8 +293,8 @@ box.innerHTML=Array.from({length:W*H},(_,i)=>`<button data-i="${i}"></button>`).
 const paint=()=>[...box.children].forEach((b,i)=>{const x=i%W,y=i/W|0,on=(a,c)=>a>=0&&a<W&&c>=0&&c<H&&road.has(c*W+a);
  const n=on(x,y-1)*1+on(x+1,y)*2+on(x,y+1)*4+on(x-1,y)*8,here=road.has(i);
  b.innerHTML=here?`<span style="background-position:${n%4/3*100}% ${(n>>2)/3*100}%">${n}</span>`:'';
- b.setAttribute('aria-pressed',here);b.setAttribute('aria-label',`Column ${x}, row ${y}: ${here?'road, number '+n:'no road'}`)});
-box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;road.has(i)?road.delete(i):road.add(i);paint()});paint();
+ b.setAttribute('aria-pressed',here);b.setAttribute('aria-label',`${t('Column')} ${x}, ${t('row')} ${y}: ${here?t('road, number')+' '+n:t('no road')}`)});
+box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;road.has(i)?road.delete(i):road.add(i);paint()});redraw.push(paint);
 
 // Ticks and frames. Four ticks per tile of 64 pixels, as in the game.
 let time=0,last=0,going=!matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -287,16 +302,22 @@ const place=(el,ticks)=>{const w=el.parentNode.clientWidth+32,x=ticks*16%w;el.st
 const draw=()=>{const t=time*10;place($('w1'),Math.floor(t));place($('w2'),t)};
 const frame=now=>{if(!going)return;time+=Math.min(.1,(now-last)/1000);last=now;draw();requestAnimationFrame(frame)};
 const start=()=>{last=performance.now();requestAnimationFrame(frame)};
-const label=()=>$('walk').textContent=going?'Pause':'Walk';
+const label=()=>$('walk').textContent=t(going?'Pause':'Walk');
 $('walk').addEventListener('click',()=>{going=!going;label();if(going)start()});
-time=.93;draw();label();$('walk').removeAttribute('aria-pressed');if(going)start();
+time=.93;draw();redraw.push(label);$('walk').removeAttribute('aria-pressed');if(going)start();
 
 // Where a carrier goes
 let job=true,full=false;
-const decide=()=>{$('job').textContent='Has a job: '+(job?'yes':'no');$('hands').textContent='Hands full: '+(full?'yes':'no');
+const decide=()=>{$('job').textContent=t('Has a job')+': '+t(job?'yes':'no');$('hands').textContent=t('Hands full')+': '+t(full?'yes':'no');
  $('job').setAttribute('aria-pressed',job);$('hands').setAttribute('aria-pressed',full);
- $('goes').textContent=job?(full?'the building that wants the item':'the building that has the item'):(full?'the nearest Storehouse':'their home')};
-$('job').addEventListener('click',()=>{job=!job;decide()});$('hands').addEventListener('click',()=>{full=!full;decide()});decide();
+ $('goes').textContent=t(job?(full?'the building that wants the item':'the building that has the item'):(full?'the nearest Storehouse':'their home'))};
+$('job').addEventListener('click',()=>{job=!job;decide()});$('hands').addEventListener('click',()=>{full=!full;decide()});redraw.push(decide);
+
+// Start in the language chosen before, or else the browser's
+let first=/^es\b/i.test(navigator.language)?'es':'en';
+try{const kept=localStorage.getItem(KEY);if(kept==='en'||kept==='es')first=kept}catch{}
+$('lang').addEventListener('change',e=>{setLang(e.target.value);try{localStorage.setItem(KEY,lang)}catch{}});
+setLang(first);
 }
 </script>
 </body>
