@@ -201,10 +201,14 @@ func _update_buttons() -> void:
 
 func _describe_building(building: Building) -> String:
 	var text := building.label()
+	if building.is_working():
+		text += "\nWorking: %d%%" % int(building.progress() * 100)
+	elif not building.work_problem().is_empty():
+		text += "\n" + building.work_problem()
 	for goods: int in Goods.LABELS:
-		if building.wanted().has(goods):
-			text += "\n%s: %d of %d" % [Goods.LABELS[goods], building.amount_of(goods), building.wanted()[goods]]
-		elif building.amount_of(goods) > 0:
+		if goods == building.uses() or goods == building.makes():
+			text += "\n%s: %d of %d" % [Goods.LABELS[goods], building.amount_of(goods), Building.LIMIT]
+		elif building.type == Building.Type.STOREHOUSE:
 			text += "\n%s: %d" % [Goods.LABELS[goods], building.amount_of(goods)]
 	return text
 

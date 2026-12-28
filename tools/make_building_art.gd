@@ -1,5 +1,6 @@
 extends SceneTree
-## Draws the placeholder buildings into art/storehouse.png, farm.png, mill.png:
+## Draws the placeholder buildings into art/storehouse.png, farm.png, mill.png.
+## The Mill is also saved in two parts, mill_body.png and mill_sails.png:
 ##   godot --headless --path . --script res://tools/make_building_art.gd
 ## Each image is as wide as the ground the building covers and one tile (48
 ## pixels) taller. The door is at the bottom, in the column set in building.gd.
@@ -99,7 +100,15 @@ func _mill() -> void:
 	_oval(Vector2(29, 19), Vector2(9, 3), TURF_LIGHT)
 	_door(16, 71, 10, 16)
 	_window(42, 58)
-	var hub := Vector2(38, 32)
+	_finish("mill_body")
+	_draw_sails(Vector2(38, 32))
+	_finish("mill")
+	_image = Image.create(56 * PIXEL, 56 * PIXEL, false, Image.FORMAT_RGBA8)
+	_draw_sails(Vector2(28, 28))
+	_finish("mill_sails")
+
+
+func _draw_sails(hub: Vector2) -> void:
 	for i in 4:
 		var angle := PI * 0.25 + i * PI * 0.5
 		var direction := Vector2.from_angle(angle)
@@ -107,7 +116,6 @@ func _mill() -> void:
 		_oval(hub + direction * 14, Vector2(11, 4), TURF_LIGHT, 999, angle)
 		_oval(hub + direction * 12, Vector2(12, 0.8), TURF_DARK, 999, angle)
 	_oval(hub, Vector2(3, 3), DOOR_FRAME)
-	_finish("mill")
 
 
 func _start(tiles: Vector2i) -> void:

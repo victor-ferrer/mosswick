@@ -78,4 +78,6 @@ func middle_tile() -> Vector2i:
 func tick() -> void:
 	for villager in villagers:
 		villager.tick()
+	for building in map.buildings:
+		building.tick()
 	logistics.tick()
