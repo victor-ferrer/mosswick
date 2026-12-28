@@ -1,7 +1,6 @@
+class_name TileCursor
 extends Node2D
 ## Outlines the tile under the mouse.
-
-const Grid := preload("res://src/view/grid.gd")
 
 const NORMAL := Color("ffe9a8")
 const REFUSED := Color("ff8a70")

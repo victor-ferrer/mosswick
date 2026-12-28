@@ -1,10 +1,6 @@
 extends "res://tests/test_case.gd"
 ## Plays the real game screen with a pretend mouse and keyboard.
 
-const Building := preload("res://src/sim/building.gd")
-const GameMap := preload("res://src/sim/game_map.gd")
-const Villager := preload("res://src/sim/villager.gd")
-
 const SCREEN := Vector2i(1280, 720)
 
 var _game: Node2D
@@ -104,7 +100,7 @@ func test_placing_a_building() -> void:
 	await _press_key(KEY_1)
 	await _click(_on_screen(entrance))
 	check_equal(_map.buildings.size(), 1, "buildings")
-	check_equal(_map.buildings[0].type, Building.Type.STOREHOUSE, "type")
+	check_equal(_map.buildings[0].type, Catalog.STOREHOUSE, "type")
 	check_equal(_map.buildings[0].entrance(), entrance, "entrance")
 	check_equal(_villager.destination(), before, "the same click doesn't send the villager")
 
@@ -156,7 +152,8 @@ func test_panel_describes_the_tile_under_the_mouse() -> void:
 	await _move_mouse(_on_screen(_villager.tile))
 	await wait_frames(2)
 	var info: Label = _game.get_node("%TileInfo")
-	check_true(info.text.contains("Column %d, row %d" % [_villager.tile.x, _villager.tile.y]), info.text)
+	var expected := "Column %d, row %d" % [_villager.tile.x, _villager.tile.y]
+	check_true(info.text.contains(expected), info.text)
 
 
 func test_title_screen_opens() -> void:

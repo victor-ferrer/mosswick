@@ -1,3 +1,4 @@
+class_name SimClock
 extends RefCounted
 ## Turns uneven frame times into evenly spaced simulation ticks.
 ##

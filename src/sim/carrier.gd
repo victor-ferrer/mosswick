@@ -1,16 +1,13 @@
-extends "res://src/sim/villager.gd"
+class_name Carrier
+extends Villager
 ## A villager who lives in a Storehouse and carries goods along the roads.
 ## Logistics tells them what to do.
-
-const Building := preload("res://src/sim/building.gd")
-const Delivery := preload("res://src/sim/delivery.gd")
-const Goods := preload("res://src/sim/goods.gd")
 
 var home: Building
 ## The job in hand, or null.
 var delivery: Delivery = null
-## What they are carrying, or Goods.NOTHING.
-var carrying: int = Goods.NOTHING
+## What they are carrying, or null.
+var carrying: ItemType = null
 
 
 func _init(home_building: Building) -> void:
@@ -19,7 +16,7 @@ func _init(home_building: Building) -> void:
 
 
 func is_free() -> bool:
-	return delivery == null and carrying == Goods.NOTHING
+	return delivery == null and carrying == null
 
 
 ## Resting at home, out of sight.
@@ -29,4 +26,4 @@ func is_inside() -> bool:
 
 ## On the way to pick something up.
 func is_fetching() -> bool:
-	return delivery != null and carrying == Goods.NOTHING
+	return delivery != null and carrying == null

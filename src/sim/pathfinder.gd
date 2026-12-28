@@ -1,7 +1,6 @@
+class_name Pathfinder
 extends RefCounted
 ## Finds the shortest way across a map, using Godot's built-in AStarGrid2D.
-
-const GameMap := preload("res://src/sim/game_map.gd")
 
 var _map: GameMap
 var _roads_only: bool

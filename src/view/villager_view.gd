@@ -1,17 +1,13 @@
+class_name VillagerView
 extends Sprite2D
 ## Draws one villager. The image has a row for each direction (down, up, side)
 ## and a column for each frame of the walk. Carriers have their own image, show
 ## what they carry, and disappear while they are inside.
 
-const Carrier := preload("res://src/sim/carrier.gd")
-const Goods := preload("res://src/sim/goods.gd")
-const Grid := preload("res://src/view/grid.gd")
-const Villager := preload("res://src/sim/villager.gd")
+enum Row { DOWN, UP, SIDE }
 
 const FRAMES := 4
 const FRAMES_PER_TILE := 4.0
-
-enum Row { DOWN, UP, SIDE }
 
 var _villager: Villager
 var _row := Row.DOWN
@@ -24,19 +20,17 @@ func follow(villager: Villager) -> void:
 	update_view(0.0)
 
 
-## Adds a small picture of the goods in the carrier's arms.
-func show_goods(goods_texture: Texture2D) -> void:
+## Makes room for a small picture of the goods in the carrier's arms.
+func show_goods() -> void:
 	_load = Sprite2D.new()
-	_load.texture = goods_texture
-	_load.hframes = Goods.LABELS.size()
 	add_child(_load)
 
 
 func update_view(fraction: float) -> void:
-	if _villager is Carrier:
-		visible = not _villager.is_inside()
-		_load.visible = _villager.carrying != Goods.NOTHING
-		_load.frame = maxi(_villager.carrying, 0)
+	var carrier := _villager as Carrier
+	if carrier != null:
+		visible = not carrier.is_inside()
+		_load.texture = null if carrier.carrying == null else carrier.carrying.icon
 		_hold_goods()
 	# The node sits at the feet, which is also the point y-sorting compares.
 	var before := position

@@ -1,11 +1,5 @@
 extends "res://tests/test_case.gd"
 
-const GameMap := preload("res://src/sim/game_map.gd")
-const MapLoader := preload("res://src/sim/map_loader.gd")
-const Pathfinder := preload("res://src/sim/pathfinder.gd")
-const Villager := preload("res://src/sim/villager.gd")
-const World := preload("res://src/sim/world.gd")
-
 
 # Builds a map from a picture: "." is free and "T" is a tree.
 func _map(rows: Array[String]) -> GameMap:

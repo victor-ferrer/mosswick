@@ -1,11 +1,6 @@
+class_name World
 extends RefCounted
 ## Everything in the game that follows rules: the land and who lives on it.
-
-const Building := preload("res://src/sim/building.gd")
-const GameMap := preload("res://src/sim/game_map.gd")
-const Logistics := preload("res://src/sim/logistics.gd")
-const Pathfinder := preload("res://src/sim/pathfinder.gd")
-const Villager := preload("res://src/sim/villager.gd")
 
 var map: GameMap
 var villagers: Array[Villager] = []
@@ -40,7 +35,8 @@ func send(villager: Villager, to: Vector2i) -> bool:
 ## Why this building can't go here, in words for the player. Empty if it can.
 func placement_problem(building: Building) -> String:
 	for villager: Villager in villagers + (logistics.carriers as Array):
-		if building.area().has_point(villager.tile) or building.area().has_point(villager.next_tile):
+		if (building.area().has_point(villager.tile)
+				or building.area().has_point(villager.next_tile)):
 			return "Someone is standing there"
 	return map.placement_problem(building)
 

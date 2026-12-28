@@ -1,7 +1,5 @@
 extends "res://tests/test_case.gd"
 
-const SimClock := preload("res://src/sim/sim_clock.gd")
-
 
 func test_short_frame_gives_no_tick() -> void:
 	var clock := SimClock.new()

@@ -1,3 +1,4 @@
+class_name Villager
 extends RefCounted
 ## Someone who walks from tile to tile, a little further on every tick.
 

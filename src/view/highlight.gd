@@ -1,8 +1,6 @@
+class_name Highlight
 extends Node2D
 ## Outlines the buildings of a task for a few seconds.
-
-const Building := preload("res://src/sim/building.gd")
-const Grid := preload("res://src/view/grid.gd")
 
 const COLOUR := Color("ffe9a8")
 const SECONDS := 3.0
@@ -33,5 +31,4 @@ func _draw() -> void:
 	# Fades out during the last second.
 	var colour := Color(COLOUR, minf(_seconds_left, 1.0))
 	for building in _buildings:
-		var ground := Rect2(building.area().position * Grid.TILE_SIZE, building.area().size * Grid.TILE_SIZE)
-		draw_rect(ground.grow(4), colour, false, 5.0)
+		draw_rect(Grid.rect_of_area(building.area()).grow(4), colour, false, 5.0)

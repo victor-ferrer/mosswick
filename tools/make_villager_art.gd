@@ -83,4 +83,5 @@ func _draw_villager(row: int, column: int) -> void:
 
 
 func _box(x: int, y: int, width: int, height: int, colour: Color) -> void:
-	_image.fill_rect(Rect2i((_origin + Vector2i(x, y)) * PIXEL, Vector2i(width, height) * PIXEL), colour)
+	var corner := (_origin + Vector2i(x, y)) * PIXEL
+	_image.fill_rect(Rect2i(corner, Vector2i(width, height) * PIXEL), colour)

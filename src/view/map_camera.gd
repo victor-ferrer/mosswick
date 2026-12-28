@@ -1,3 +1,4 @@
+class_name MapCamera
 extends Camera2D
 ## Moves over the map: WASD or arrow keys, dragging with the right or middle
 ## mouse button, and the wheel to zoom.
@@ -71,4 +72,5 @@ func _move_to(centre: Vector2) -> void:
 
 # Physical keys go by position, so WASD also works on an AZERTY keyboard.
 func _held(letter: Key, arrow: Key) -> float:
-	return 1.0 if Input.is_physical_key_pressed(letter) or Input.is_physical_key_pressed(arrow) else 0.0
+	var is_held := Input.is_physical_key_pressed(letter) or Input.is_physical_key_pressed(arrow)
+	return 1.0 if is_held else 0.0

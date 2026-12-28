@@ -1,3 +1,4 @@
+class_name Logistics
 extends RefCounted
 ## Runs the deliveries. Buildings ask for the goods they use, and Storehouses
 ## collect the goods that others make. Free carriers take the oldest request that
@@ -5,14 +6,6 @@ extends RefCounted
 
 signal carrier_added(carrier: Carrier)
 
-const Building := preload("res://src/sim/building.gd")
-const Carrier := preload("res://src/sim/carrier.gd")
-const Delivery := preload("res://src/sim/delivery.gd")
-const GameMap := preload("res://src/sim/game_map.gd")
-const Goods := preload("res://src/sim/goods.gd")
-const RoadNetwork := preload("res://src/sim/road_network.gd")
-
-const CARRIERS_PER_STOREHOUSE := 3
 ## Ticks between two carriers leaving the same home, so they don't walk on top
 ## of each other.
 const TICKS_BETWEEN_LEAVING := 6
@@ -62,9 +55,7 @@ func carrier_of(delivery: Delivery) -> Carrier:
 
 
 func _on_building_placed(building: Building) -> void:
-	if not _is_storehouse(building):
-		return
-	for i in CARRIERS_PER_STOREHOUSE:
+	for i in building.type.carriers:
 		var carrier := Carrier.new(building)
 		carriers.append(carrier)
 		carrier_added.emit(carrier)
@@ -82,29 +73,29 @@ func _post_requests() -> void:
 		elif delivery.status != Delivery.Status.ON_ITS_WAY:
 			offered.get_or_add(delivery.collects_from, []).append(delivery)
 	for building in _map.buildings:
-		if building.uses() != Goods.NOTHING:
+		if building.type.uses != null:
 			_ask_for_missing(building, asked.get(building, 0))
-		if building.makes() != Goods.NOTHING:
+		if building.type.makes != null:
 			_offer_for_collection(building, offered.get(building, []))
 
 
 # One request per missing item, counting those already asked for.
 func _ask_for_missing(building: Building, asked: int) -> void:
-	for i in Building.LIMIT - building.amount_of(building.uses()) - asked:
-		deliveries.append(Delivery.new(building.uses(), building))
+	for i in Building.LIMIT - building.amount_of(building.type.uses) - asked:
+		deliveries.append(Delivery.new(building.type.uses, building))
 
 
 # One collection per item that no carrier is coming for yet. If someone else got
 # an item first, the newest collection is dropped.
 func _offer_for_collection(building: Building, waiting: Array) -> void:
-	var items := _unpromised(building, building.makes())
+	var items := _unpromised(building, building.type.makes)
 	if items == waiting.size():
 		return
 	var storehouse := _storehouse_for(building)
 	if storehouse == null:
 		return
 	for i in items - waiting.size():
-		var delivery := Delivery.new(building.makes(), storehouse)
+		var delivery := Delivery.new(building.type.makes, storehouse)
 		delivery.collects_from = building
 		deliveries.append(delivery)
 	for i in waiting.size() - items:
@@ -115,7 +106,7 @@ func _offer_for_collection(building: Building, waiting: Array) -> void:
 func _give_out_work() -> void:
 	# If one delivery can't start, others just like it can't either. Copying the
 	# answer saves most of the work in a large village.
-	var held_up := {}
+	var held_up: Dictionary[Array, Delivery] = {}
 	for is_collection: bool in [false, true]:
 		for delivery in deliveries:
 			if (delivery.is_collection() != is_collection
@@ -124,7 +115,7 @@ func _give_out_work() -> void:
 			var kind: Building = delivery.collects_from if is_collection else delivery.to
 			var key := [is_collection, kind]
 			if held_up.has(key):
-				var same: Delivery = held_up[key]
+				var same := held_up[key]
 				delivery.status = same.status
 				delivery.from = same.from
 				delivery.to = same.to
@@ -136,7 +127,7 @@ func _give_out_work() -> void:
 
 func _try_to_start(delivery: Delivery) -> void:
 	if delivery.is_collection():
-		if _unpromised(delivery.collects_from, delivery.goods) == 0:
+		if _unpromised(delivery.collects_from, delivery.item) == 0:
 			return # Just promised to someone else.
 		delivery.from = delivery.collects_from
 		delivery.to = _storehouse_for(delivery.from)
@@ -146,7 +137,8 @@ func _try_to_start(delivery: Delivery) -> void:
 	else:
 		delivery.from = _nearest_joined(delivery.to, _can_supply.bind(delivery))
 		if delivery.from == null:
-			delivery.status = (Delivery.Status.NO_ROAD if _map.buildings.any(_can_supply.bind(delivery))
+			var is_somewhere := _map.buildings.any(_can_supply.bind(delivery))
+			delivery.status = (Delivery.Status.NO_ROAD if is_somewhere
 					else Delivery.Status.NO_GOODS)
 			return
 	var carrier := _nearest_free_carrier(delivery.from)
@@ -171,7 +163,8 @@ func _nearest_joined(building: Building, is_right: Callable) -> Building:
 	var best: Building = null
 	var best_distance := 0
 	for other in _map.buildings:
-		if not is_right.call(other) or not _roads.are_joined(other.entrance(), building.entrance()):
+		if (not is_right.call(other)
+				or not _roads.are_joined(other.entrance(), building.entrance())):
 			continue
 		var distance := _roads.distance(other.entrance(), building.entrance())
 		if best == null or distance < best_distance:
@@ -181,7 +174,7 @@ func _nearest_joined(building: Building, is_right: Callable) -> Building:
 
 
 func _is_storehouse(building: Building) -> bool:
-	return building.type == Building.Type.STOREHOUSE
+	return building.type.is_storehouse
 
 
 # The nearest one by road. If none is joined, the first one built, so that the
@@ -196,15 +189,16 @@ func _storehouse_for(building: Building) -> Building:
 
 # A building never gives away what it needs itself.
 func _can_supply(building: Building, delivery: Delivery) -> bool:
-	return building.uses() != delivery.goods and _unpromised(building, delivery.goods) > 0
+	return (building.type.uses != delivery.item
+			and _unpromised(building, delivery.item) > 0)
 
 
 # How many of an item are inside that no carrier is coming for.
-func _unpromised(building: Building, goods: int) -> int:
-	var left := building.amount_of(goods)
+func _unpromised(building: Building, item: ItemType) -> int:
+	var left := building.amount_of(item)
 	for carrier in carriers:
 		if (carrier.is_fetching() and carrier.delivery.from == building
-				and carrier.delivery.goods == goods):
+				and carrier.delivery.item == item):
 			left -= 1
 	return left
 
@@ -239,7 +233,7 @@ func _target_of(carrier: Carrier) -> Building:
 		return carrier.delivery.from
 	if carrier.delivery != null:
 		return carrier.delivery.to
-	if carrier.carrying != Goods.NOTHING:
+	if carrier.carrying != null:
 		return _nearest_storehouse(carrier)
 	return carrier.home
 
@@ -295,10 +289,10 @@ func _carry_on(carrier: Carrier) -> void:
 
 func _arrive(carrier: Carrier, building: Building) -> void:
 	if carrier.is_fetching():
-		building.change_amount(carrier.delivery.goods, -1)
-		carrier.carrying = carrier.delivery.goods
-	elif carrier.carrying != Goods.NOTHING:
+		building.change_amount(carrier.delivery.item, -1)
+		carrier.carrying = carrier.delivery.item
+	elif carrier.carrying != null:
 		building.change_amount(carrier.carrying, 1)
-		carrier.carrying = Goods.NOTHING
+		carrier.carrying = null
 		deliveries.erase(carrier.delivery)
 		carrier.delivery = null

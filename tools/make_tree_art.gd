@@ -41,7 +41,8 @@ func _initialize() -> void:
 			_blob(x, centre, radius, colours[0])
 			_blob(x, centre - Vector2(2, 3), radius * 0.85, colours[1])
 			for i in 9:
-				var at := centre + Vector2.from_angle(_rng.randf_range(PI, PI * 1.7)) * radius * _rng.randf_range(0.2, 0.7)
+				var direction := Vector2.from_angle(_rng.randf_range(PI, PI * 1.7))
+				var at := centre + direction * radius * _rng.randf_range(0.2, 0.7)
 				_blob(x, at, Vector2(3, 2), colours[2])
 	quit(_image.save_png("res://art/trees.png"))
 

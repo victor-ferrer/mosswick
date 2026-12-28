@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TerrainType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/terrain_type.gd" id="1_ut25f"]
+
+[resource]
+script = ExtResource("1_ut25f")
+id = "rock"
+label = "Rock"
+is_walkable = false
+is_buildable = false
+image_row = 4

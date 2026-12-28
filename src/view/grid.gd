@@ -1,3 +1,4 @@
+class_name Grid
 extends RefCounted
 ## Converts between tiles and positions in the world.
 
@@ -31,3 +32,8 @@ static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 ## The area a tile covers in the world.
 static func rect_of(tile: Vector2i) -> Rect2:
 	return Rect2(tile * TILE_SIZE, TILE_SIZE)
+
+
+## The area that a block of tiles covers in the world.
+static func rect_of_area(tiles: Rect2i) -> Rect2:
+	return Rect2(tiles.position * TILE_SIZE, tiles.size * TILE_SIZE)

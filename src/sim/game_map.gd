@@ -1,3 +1,4 @@
+class_name GameMap
 extends RefCounted
 ## The land: a grid where every tile has exactly one terrain type, and can also
 ## hold a tree, a road or part of a building.
@@ -7,12 +8,10 @@ signal road_changed(tile: Vector2i)
 ## Sent after a building is placed.
 signal building_placed(building: Building)
 
-const Building := preload("res://src/sim/building.gd")
-const Terrain := preload("res://src/sim/terrain.gd")
-
 ## The four sides of a tile. A road's links are the sum of the sides where
-## another road or a door touches it, so every combination is a number from 0 to 15.
-const SIDES := {
+## another road or a door touches it, so every combination is a number from 0 to
+## 15.
+const SIDES: Dictionary[int, Vector2i] = {
 	1: Vector2i.UP,
 	2: Vector2i.RIGHT,
 	4: Vector2i.DOWN,
@@ -23,8 +22,8 @@ var name := ""
 var size := Vector2i.ZERO
 var buildings: Array[Building] = []
 
-# One number per tile, row after row. Tile (x, y) is at y * width + x.
-var _terrain := PackedByteArray()
+# One per tile, row after row. Tile (x, y) is at y * width + x.
+var _terrain: Array[TerrainType] = []
 # Used as sets: only the keys matter.
 var _trees: Dictionary[Vector2i, bool] = {}
 var _roads: Dictionary[Vector2i, bool] = {}
@@ -36,6 +35,7 @@ func _init(map_name: String, map_size: Vector2i) -> void:
 	name = map_name
 	size = map_size
 	_terrain.resize(size.x * size.y)
+	_terrain.fill(Catalog.GRASS)
 
 
 func contains(tile: Vector2i) -> bool:
@@ -43,12 +43,12 @@ func contains(tile: Vector2i) -> bool:
 
 
 ## The tile must be on the map.
-func terrain_at(tile: Vector2i) -> int:
+func terrain_at(tile: Vector2i) -> TerrainType:
 	return _terrain[tile.y * size.x + tile.x]
 
 
 ## The tile must be on the map.
-func set_terrain(tile: Vector2i, type: int) -> void:
+func set_terrain(tile: Vector2i, type: TerrainType) -> void:
 	_terrain[tile.y * size.x + tile.x] = type
 
 
@@ -65,7 +65,7 @@ func tree_tiles() -> Array[Vector2i]:
 
 
 func is_walkable(tile: Vector2i) -> bool:
-	return (contains(tile) and Terrain.RULES[terrain_at(tile)].walkable
+	return (contains(tile) and terrain_at(tile).is_walkable
 			and not has_tree(tile) and building_at(tile) == null)
 
 
@@ -77,9 +77,8 @@ func is_buildable(tile: Vector2i) -> bool:
 func build_problem(tile: Vector2i) -> String:
 	if not contains(tile):
 		return "Outside the map"
-	var rules: Dictionary = Terrain.RULES[terrain_at(tile)]
-	if not rules.buildable:
-		return "Can't build on %s" % rules.label.to_lower()
+	if not terrain_at(tile).is_buildable:
+		return "Can't build on %s" % terrain_at(tile).label.to_lower()
 	if has_tree(tile):
 		return "A tree is in the way"
 	if building_at(tile) != null:

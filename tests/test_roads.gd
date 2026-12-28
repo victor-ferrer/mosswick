@@ -1,9 +1,5 @@
 extends "res://tests/test_case.gd"
 
-const GameMap := preload("res://src/sim/game_map.gd")
-const Grid := preload("res://src/view/grid.gd")
-const Terrain := preload("res://src/sim/terrain.gd")
-
 
 func _meadow() -> GameMap:
 	return GameMap.new("Meadow", Vector2i(5, 5))
@@ -23,10 +19,13 @@ func test_lay_and_remove() -> void:
 
 func test_blocked_tiles_are_refused() -> void:
 	var map := _meadow()
-	map.set_terrain(Vector2i(0, 0), Terrain.Type.WATER)
-	map.set_terrain(Vector2i(1, 0), Terrain.Type.ROCK)
+	map.set_terrain(Vector2i(0, 0), Catalog.WATER)
+	map.set_terrain(Vector2i(1, 0), Catalog.ROCK)
 	map.add_tree(Vector2i(2, 0))
-	for tile in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(-1, 0), Vector2i(5, 5)]:
+	var blocked: Array[Vector2i] = [
+		Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(-1, 0), Vector2i(5, 5),
+	]
+	for tile in blocked:
 		check_true(not map.lay_road(tile), "no road at %s" % tile)
 		check_true(not map.build_problem(tile).is_empty(), "a reason is given at %s" % tile)
 	check_true(not map.is_walkable(Vector2i(2, 0)), "trees block walking")
@@ -58,7 +57,11 @@ func test_signal_only_on_real_changes() -> void:
 
 
 func test_line_has_no_gaps() -> void:
-	for end in [Vector2i(0, 0), Vector2i(7, 0), Vector2i(0, -4), Vector2i(5, 5), Vector2i(-9, 2), Vector2i(3, -8)]:
+	var ends: Array[Vector2i] = [
+		Vector2i(0, 0), Vector2i(7, 0), Vector2i(0, -4),
+		Vector2i(5, 5), Vector2i(-9, 2), Vector2i(3, -8),
+	]
+	for end in ends:
 		var line := Grid.line(Vector2i.ZERO, end)
 		check_equal(line[0], Vector2i.ZERO, "first tile")
 		check_equal(line[-1], end, "last tile")

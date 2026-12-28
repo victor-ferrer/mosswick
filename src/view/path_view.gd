@@ -1,9 +1,7 @@
+class_name PathView
 extends Node2D
 ## Shows the way a villager is about to walk: a dot per tile, and a ring at the
 ## end.
-
-const Grid := preload("res://src/view/grid.gd")
-const Villager := preload("res://src/sim/villager.gd")
 
 const COLOUR := Color("fff3cf")
 

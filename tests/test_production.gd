@@ -1,13 +1,10 @@
 extends "res://tests/test_case.gd"
 
-const Building := preload("res://src/sim/building.gd")
-const Goods := preload("res://src/sim/goods.gd")
-
-const GRAIN := Goods.Type.GRAIN
-const FLOUR := Goods.Type.FLOUR
+const GRAIN := Catalog.GRAIN
+const FLOUR := Catalog.FLOUR
 
 
-func _build(type: Building.Type) -> Building:
+func _build(type: BuildingType) -> Building:
 	return Building.new(type, Vector2i.ZERO)
 
 
@@ -17,7 +14,7 @@ func _run(building: Building, ticks: int) -> void:
 
 
 func test_a_full_farm_stops() -> void:
-	var farm := _build(Building.Type.FARM)
+	var farm := _build(Catalog.FARM)
 	_run(farm, 500)
 	check_equal(farm.amount_of(GRAIN), Building.LIMIT, "grain")
 	check_true(not farm.is_working(), "stopped")
@@ -25,9 +22,9 @@ func test_a_full_farm_stops() -> void:
 
 
 func test_a_farm_grows_when_there_is_room() -> void:
-	var farm := _build(Building.Type.FARM)
+	var farm := _build(Catalog.FARM)
 	farm.change_amount(GRAIN, -1)
-	_run(farm, Building.RULES[Building.Type.FARM].ticks - 1)
+	_run(farm, Catalog.FARM.ticks - 1)
 	check_equal(farm.amount_of(GRAIN), 9, "one tick before it is ready")
 	check_true(farm.is_working(), "working")
 	_run(farm, 1)
@@ -36,7 +33,7 @@ func test_a_farm_grows_when_there_is_room() -> void:
 
 
 func test_a_mill_needs_grain() -> void:
-	var mill := _build(Building.Type.MILL)
+	var mill := _build(Catalog.MILL)
 	_run(mill, 200)
 	check_equal(mill.amount_of(FLOUR), 0, "nothing from nothing")
 	check_true(mill.work_problem().contains("grain"), "says what is missing")
@@ -48,7 +45,7 @@ func test_a_mill_needs_grain() -> void:
 
 
 func test_a_full_mill_keeps_its_grain() -> void:
-	var mill := _build(Building.Type.MILL)
+	var mill := _build(Catalog.MILL)
 	mill.change_amount(FLOUR, Building.LIMIT)
 	mill.change_amount(GRAIN, 3)
 	_run(mill, 200)
@@ -57,7 +54,7 @@ func test_a_full_mill_keeps_its_grain() -> void:
 
 
 func test_a_storehouse_makes_nothing() -> void:
-	var storehouse := _build(Building.Type.STOREHOUSE)
+	var storehouse := _build(Catalog.STOREHOUSE)
 	_run(storehouse, 200)
 	check_equal(storehouse.total_made, 0, "made")
 	check_equal(storehouse.work_problem(), "", "and that is no problem")
