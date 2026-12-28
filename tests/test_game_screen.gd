@@ -1,0 +1,166 @@
+extends "res://tests/test_case.gd"
+## Plays the real game screen with a pretend mouse and keyboard.
+
+const Building := preload("res://src/sim/building.gd")
+const GameMap := preload("res://src/sim/game_map.gd")
+const Villager := preload("res://src/sim/villager.gd")
+
+const SCREEN := Vector2i(1280, 720)
+
+var _game: Node2D
+var _map: GameMap
+var _villager: Villager
+var _camera: Camera2D
+
+
+func _open_game() -> void:
+	tree.root.size = SCREEN
+	_game = add_scene("res://src/game/game.tscn")
+	_map = _game._map
+	_villager = _game._villager
+	_camera = _game.get_node("MapCamera")
+	await wait_frames(2)
+
+
+# --- Mouse and keyboard ---
+
+# Through Input, like the real thing, so that code asking for the state of the
+# mouse gets the right answer too.
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _press_key(key: Key) -> void:
+	for is_pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = is_pressed
+		_send(event)
+	await wait_frames(1)
+
+
+func _move_mouse(to: Vector2, held: MouseButtonMask = 0) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = to
+	event.global_position = to
+	event.button_mask = held
+	_send(event)
+	await wait_frames(1)
+
+
+func _mouse_button(at: Vector2, button: MouseButton, is_pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = at
+	event.global_position = at
+	event.button_index = button
+	event.pressed = is_pressed
+	_send(event)
+	await wait_frames(1)
+
+
+func _click(at: Vector2) -> void:
+	await _move_mouse(at)
+	await _mouse_button(at, MOUSE_BUTTON_LEFT, true)
+	await _mouse_button(at, MOUSE_BUTTON_LEFT, false)
+
+
+func _turn_wheel(at: Vector2, button: MouseButton) -> void:
+	await _move_mouse(at)
+	await _mouse_button(at, button, true)
+	await _mouse_button(at, button, false)
+
+
+# Where the middle of a tile is on the screen.
+func _on_screen(tile: Vector2i) -> Vector2:
+	return _game.get_canvas_transform() * ((Vector2(tile) + Vector2(0.5, 0.5)) * Vector2(64, 48))
+
+
+# A Mill without a Farm fills the task list.
+func _fill_task_list() -> Button:
+	await _press_key(KEY_3)
+	await _click(_on_screen(_villager.tile + Vector2i(-4, 3)))
+	check_equal(_map.buildings.size(), 1, "Mills placed")
+	await tree.create_timer(0.5).timeout
+	var row: Button = _game.get_node("%TaskPanel/Scroll/Rows").get_child(0)
+	check_true(row.is_visible_in_tree(), "the list has a task")
+	return row
+
+
+# --- Tests ---
+
+func test_click_sends_the_villager() -> void:
+	await _open_game()
+	var goal := _villager.tile + Vector2i(3, 0)
+	await _click(_on_screen(goal))
+	check_equal(_villager.destination(), goal, "destination")
+
+
+func test_placing_a_building() -> void:
+	await _open_game()
+	var before := _villager.destination()
+	var entrance := _villager.tile + Vector2i(-4, 0)
+	await _press_key(KEY_1)
+	await _click(_on_screen(entrance))
+	check_equal(_map.buildings.size(), 1, "buildings")
+	check_equal(_map.buildings[0].type, Building.Type.STOREHOUSE, "type")
+	check_equal(_map.buildings[0].entrance(), entrance, "entrance")
+	check_equal(_villager.destination(), before, "the same click doesn't send the villager")
+
+
+func test_dragging_a_road() -> void:
+	await _open_game()
+	var start := _villager.tile + Vector2i(-3, 2)
+	await _press_key(KEY_R)
+	await _move_mouse(_on_screen(start))
+	await _mouse_button(_on_screen(start), MOUSE_BUTTON_LEFT, true)
+	await _mouse_button(_on_screen(start + Vector2i(5, 0)), MOUSE_BUTTON_LEFT, false)
+	for x in 6:
+		check_true(_map.has_road(start + Vector2i(x, 0)), "road at step %d" % x)
+	await _press_key(KEY_X)
+	await _click(_on_screen(start))
+	check_true(not _map.has_road(start), "removed")
+
+
+func test_choosing_a_task_does_not_send_the_villager() -> void:
+	await _open_game()
+	var row := await _fill_task_list()
+	var goal := _villager.destination()
+	var camera_before := _camera.position
+	await _click(row.get_global_rect().get_center())
+	check_equal(_villager.destination(), goal, "the villager stays")
+	check_true(_camera.position != camera_before, "the camera goes to the Mill")
+
+
+func test_wheel_over_the_task_list_does_not_zoom() -> void:
+	await _open_game()
+	var row := await _fill_task_list()
+	await _turn_wheel(row.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_DOWN)
+	check_equal(_camera.zoom, Vector2.ONE, "over the list")
+	await _turn_wheel(_on_screen(_villager.tile), MOUSE_BUTTON_WHEEL_DOWN)
+	check_true(_camera.zoom.x < 1.0, "over the map")
+
+
+func test_escape_puts_the_tool_away() -> void:
+	await _open_game()
+	var button: Button = _game.get_node("%LayRoad")
+	await _press_key(KEY_R)
+	check_true(button.button_pressed, "tool in hand")
+	await _press_key(KEY_ESCAPE)
+	check_true(not button.button_pressed, "tool away")
+
+
+func test_panel_describes_the_tile_under_the_mouse() -> void:
+	await _open_game()
+	await _move_mouse(_on_screen(_villager.tile))
+	await wait_frames(2)
+	var info: Label = _game.get_node("%TileInfo")
+	check_true(info.text.contains("Column %d, row %d" % [_villager.tile.x, _villager.tile.y]), info.text)
+
+
+func test_title_screen_opens() -> void:
+	var title := add_scene("res://src/title/title_screen.tscn")
+	await wait_frames(2)
+	var play: Button = title.get_node("%Play")
+	check_true(play.is_visible_in_tree(), "Play button")

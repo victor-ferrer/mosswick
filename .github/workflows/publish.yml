@@ -52,6 +52,16 @@ jobs:
       - name: Run the tests
         run: ~/godot/godot --headless --path . --script res://tests/run_tests.gd
 
+      - name: Check that broken tests are noticed
+        run: |
+          if ~/godot/godot --headless --path . --script res://tests/run_tests.gd -- res://tests/must_fail > broken.txt 2>&1; then
+            cat broken.txt
+            echo "The broken tests passed, so the test runner can't be trusted."
+            exit 1
+          fi
+          cat broken.txt
+          grep -q "^0 passed, 4 failed" broken.txt
+
       - name: Build for the web
         run: |
           mkdir -p build/web
