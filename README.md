@@ -7,6 +7,8 @@ Mosswick is an original game. Its name, art, maps, sounds and balance are its ow
 
 **Play:** https://victor-ferrer.github.io/mosswick/ (desktop browser)
 
+**Learn:** https://victor-ferrer.github.io/mosswick/learn/ shows how it was made, step by step
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE).
@@ -36,3 +38,4 @@ Every push to `main` runs the tests, builds the web version and publishes it.
 | `tools` | Scripts used while developing |
 | `tests` | Automated tests |
 | `docs` | Notes on each milestone |
+| `learn` | The learning guide, a web page published next to the game |
