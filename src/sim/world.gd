@@ -3,11 +3,13 @@ extends RefCounted
 
 const Building := preload("res://src/sim/building.gd")
 const GameMap := preload("res://src/sim/game_map.gd")
+const Logistics := preload("res://src/sim/logistics.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Villager := preload("res://src/sim/villager.gd")
 
 var map: GameMap
 var villagers: Array[Villager] = []
+var logistics: Logistics
 
 var _pathfinder: Pathfinder
 
@@ -15,6 +17,7 @@ var _pathfinder: Pathfinder
 func _init(world_map: GameMap) -> void:
 	map = world_map
 	_pathfinder = Pathfinder.new(map)
+	logistics = Logistics.new(map)
 	map.building_placed.connect(_on_building_placed)
 
 
@@ -36,7 +39,7 @@ func send(villager: Villager, to: Vector2i) -> bool:
 
 ## Why this building can't go here, in words for the player. Empty if it can.
 func placement_problem(building: Building) -> String:
-	for villager in villagers:
+	for villager: Villager in villagers + (logistics.carriers as Array):
 		if building.area().has_point(villager.tile) or building.area().has_point(villager.next_tile):
 			return "Someone is standing there"
 	return map.placement_problem(building)
@@ -75,3 +78,4 @@ func middle_tile() -> Vector2i:
 func tick() -> void:
 	for villager in villagers:
 		villager.tick()
+	logistics.tick()

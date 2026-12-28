@@ -93,6 +93,10 @@ func has_road(tile: Vector2i) -> bool:
 	return _roads.has(tile)
 
 
+func road_tiles() -> Array[Vector2i]:
+	return _roads.keys()
+
+
 ## Lays a road if the tile allows it. Returns whether it did.
 func lay_road(tile: Vector2i) -> bool:
 	if not is_buildable(tile):

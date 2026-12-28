@@ -17,6 +17,11 @@ func set_bounds(bounds: Rect2) -> void:
 	position = bounds.get_center()
 
 
+## Centres the camera on a place in the world, as far as the bounds allow.
+func centre_on(place: Vector2) -> void:
+	_move_to(place)
+
+
 ## The closest camera centre that shows nothing outside the bounds. If the view
 ## is larger than the bounds in one direction, it is centred in that direction.
 static func clamp_centre(centre: Vector2, view: Vector2, bounds: Rect2) -> Vector2:
@@ -41,6 +46,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			_move_to(position - event.relative / zoom.x)
 	elif event is InputEventMouseButton and event.pressed:
+		# Interface nodes pass the wheel on even when they stop clicks, so check
+		# that the mouse isn't over one of them.
+		if get_viewport().gui_get_hovered_control() != null:
+			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_change_zoom(1, event.position)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
