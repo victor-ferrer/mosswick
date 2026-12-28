@@ -40,7 +40,7 @@ func _storehouse() -> void:
 	_start(Vector2i(3, 2))
 	for y in range(40, 70):
 		_box(7, y, 82, 1, LOG_DARK if y % 5 == 0 else (LOG_LIGHT if y % 5 == 1 else LOG))
-	for x in [7, 31, 62, 86]:
+	for x: int in [7, 31, 62, 86]:
 		_box(x, 40, 3, 30, LOG_DARK)
 	_box(5, 70, 86, 2, SOIL_DARK)
 	for y in range(8, 44):
@@ -57,7 +57,7 @@ func _storehouse() -> void:
 	_window(20, 54)
 	_window(76, 54)
 	# Baskets waiting by the wall
-	for x in [66, 73]:
+	for x: int in [66, 73]:
 		_box(x, 64, 6, 6, DOOR_FRAME)
 		_box(x, 66, 6, 1, LOG_DARK)
 
@@ -94,7 +94,8 @@ func _mill() -> void:
 		_box(46 + spread, y, 6, 1, LOG_DARK)
 	for i in 26:
 		var y := _rng.randi_range(28, 60)
-		_box(_rng.randi_range(17, 45), y, 1, _rng.randi_range(4, 9), LOG_DARK if i % 3 else LOG_LIGHT)
+		_box(_rng.randi_range(17, 45), y, 1, _rng.randi_range(4, 9),
+				LOG_DARK if i % 3 else LOG_LIGHT)
 	_oval(Vector2(33, 24), Vector2(21, 9), TURF_DARK)
 	_oval(Vector2(33, 22), Vector2(19, 8), TURF)
 	_oval(Vector2(29, 19), Vector2(9, 3), TURF_LIGHT)
@@ -121,7 +122,8 @@ func _draw_sails(hub: Vector2) -> void:
 func _start(tiles: Vector2i) -> void:
 	if _image != null:
 		_finish("storehouse" if tiles.y == 3 else "farm")
-	_image = Image.create(tiles.x * TILE.x * PIXEL, (tiles.y + 1) * TILE.y * PIXEL, false, Image.FORMAT_RGBA8)
+	_image = Image.create(tiles.x * TILE.x * PIXEL, (tiles.y + 1) * TILE.y * PIXEL,
+			false, Image.FORMAT_RGBA8)
 
 
 func _finish(name: String) -> void:

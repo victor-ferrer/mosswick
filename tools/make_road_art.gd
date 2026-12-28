@@ -26,7 +26,8 @@ func _initialize() -> void:
 		for part in parts:
 			_image.fill_rect(_place(part, origin), FILL)
 		for i in 60:
-			var pebble := Rect2i(rng.randi_range(0, 30) * 2, rng.randi_range(0, 23) * 2, rng.randi_range(1, 3) * 2, 2)
+			var pebble := Rect2i(rng.randi_range(0, 30) * 2, rng.randi_range(0, 23) * 2,
+					rng.randi_range(1, 3) * 2, 2)
 			if parts.any(func(part: Rect2i) -> bool: return part.encloses(pebble)):
 				_image.fill_rect(_place(pebble, origin), PEBBLES[i % PEBBLES.size()])
 	quit(_image.save_png("res://art/roads.png"))

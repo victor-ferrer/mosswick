@@ -8,7 +8,7 @@ const TILE := Vector2i(64, 48)
 const VARIANTS := 4
 const PIXEL := 2 # Everything is drawn in 2x2 blocks for a chunky look.
 
-# Base, dark and light colour, in the order of Terrain.Type.
+# Base, dark and light colour, by image_row in data/terrains.
 const PALETTE := [
 	[Color("6f9a4f"), Color("5f8944"), Color("86ae5e")],
 	[Color("55703f"), Color("465f36"), Color("8a7446")],
@@ -67,7 +67,8 @@ func _draw_tile(row: int, origin: Vector2i) -> void:
 
 # A random place, counted in blocks, where something this size stays in the tile.
 func _spot(width: int, height: int) -> Vector2i:
-	return Vector2i(_rng.randi_range(0, TILE.x / PIXEL - width), _rng.randi_range(0, TILE.y / PIXEL - height))
+	var room := TILE / PIXEL - Vector2i(width, height)
+	return Vector2i(_rng.randi_range(0, room.x), _rng.randi_range(0, room.y))
 
 
 func _block(origin: Vector2i, at: Vector2i, size: Vector2i, colour: Color) -> void:

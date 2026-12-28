@@ -46,7 +46,7 @@ The `objects` list is empty for now. Trees arrive in milestone 2, once there is 
 
 Add a sixth terrain, `marsh`, where you can walk but not build.
 
-1. Add it at the end of `Type` and to `RULES` in `terrain.gd`.
+1. Copy `data/terrains/dirt.tres` in Godot, change it in the Inspector, and add it to `Catalog`.
 2. Run the tests. One fails: read what it asks for.
 3. Add colours and a drawing to `tools/make_terrain_art.gd` and run it, then add the new row of tiles to `art/terrain.tres`.
 4. Give it a letter in the map's legend and put some by the lake.

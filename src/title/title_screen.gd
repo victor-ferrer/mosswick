@@ -2,8 +2,6 @@ extends Control
 ## The title screen. Draws a small forest from plain shapes, with fireflies
 ## that move on simulation ticks.
 
-const SimClock := preload("res://src/sim/sim_clock.gd")
-
 const GUIDE_URL := "https://victor-ferrer.github.io/mosswick/learn/"
 const TREE_COUNT := 26
 const FIREFLY_COUNT := 18
@@ -34,7 +32,7 @@ func _ready() -> void:
 			"colour": LEAF_COLOURS[rng.randi() % LEAF_COLOURS.size()],
 		})
 	# Far trees first, so near ones are drawn over them.
-	_trees.sort_custom(func(a, b): return a.depth < b.depth)
+	_trees.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.depth < b.depth)
 	for i in FIREFLY_COUNT:
 		_fireflies.append({
 			"x": rng.randf(),

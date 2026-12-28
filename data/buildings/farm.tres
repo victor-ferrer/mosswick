@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Resource" path="res://data/items/grain.tres" id="1_iyd7s"]
+[ext_resource type="Texture2D" path="res://art/farm.png" id="2_njn5k"]
+[ext_resource type="Script" path="res://src/sim/building_type.gd" id="3_mak7e"]
+[ext_resource type="Script" path="res://src/sim/item_type.gd" id="4_f5uau"]
+
+[resource]
+script = ExtResource("3_mak7e")
+label = "Farm"
+picture = ExtResource("2_njn5k")
+size = Vector2i(3, 3)
+makes = ExtResource("1_iyd7s")
+ticks = 80
+starts_with = Dictionary[ExtResource("4_f5uau"), int]({
+ExtResource("1_iyd7s"): 10
+})

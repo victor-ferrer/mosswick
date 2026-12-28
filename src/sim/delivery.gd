@@ -1,8 +1,7 @@
+class_name Delivery
 extends RefCounted
 ## One request for one item. Usually the building that needs the item asks for
 ## it. In a collection, a Storehouse takes away what another building has made.
-
-const Building := preload("res://src/sim/building.gd")
 
 enum Status { NO_GOODS, NO_ROAD, NO_CARRIER, WAITING, ON_ITS_WAY }
 
@@ -15,7 +14,7 @@ const LABELS := {
 	Status.ON_ITS_WAY: "On its way",
 }
 
-var goods: int
+var item: ItemType
 var to: Building
 ## Where the item comes from, or null while that isn't known.
 var from: Building = null
@@ -25,8 +24,8 @@ var status := Status.NO_GOODS
 var ticks_waited := 0
 
 
-func _init(item: int, destination: Building) -> void:
-	goods = item
+func _init(wanted: ItemType, destination: Building) -> void:
+	item = wanted
 	to = destination
 
 

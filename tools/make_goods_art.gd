@@ -1,7 +1,7 @@
 extends SceneTree
 ## Draws the placeholder goods into art/goods.png:
 ##   godot --headless --path . --script res://tools/make_goods_art.gd
-## One 20x20 picture per item, in the order of Goods.Type.
+## One 20x20 picture per item, cut out by the icons in data/items.
 
 const SIZE := 10 # In blocks.
 const PIXEL := 2
@@ -31,4 +31,5 @@ func _initialize() -> void:
 
 
 func _box(item: int, x: int, y: int, width: int, height: int, colour: Color) -> void:
-	_image.fill_rect(Rect2i((item * SIZE + x) * PIXEL, y * PIXEL, width * PIXEL, height * PIXEL), colour)
+	var box := Rect2i(item * SIZE + x, y, width, height)
+	_image.fill_rect(Rect2i(box.position * PIXEL, box.size * PIXEL), colour)

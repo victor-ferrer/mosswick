@@ -1,8 +1,5 @@
 extends "res://tests/test_case.gd"
 
-const MapLoader := preload("res://src/sim/map_loader.gd")
-const Terrain := preload("res://src/sim/terrain.gd")
-
 
 # A small valid map. Each test changes only the part it is about.
 func _data(changes := {}) -> Dictionary:
@@ -19,15 +16,16 @@ func _data(changes := {}) -> Dictionary:
 func _check_refused(changes: Dictionary, expected: String) -> void:
 	var result := MapLoader.parse(JSON.stringify(_data(changes)))
 	check_true(result.map == null, "no map for: " + expected)
-	check_true(result.error.contains(expected), "\"%s\" mentions \"%s\"" % [result.error, expected])
+	var what := "\"%s\" mentions \"%s\"" % [result.error, expected]
+	check_true(result.error.contains(expected), what)
 
 
 func test_valid_map() -> void:
 	var result := MapLoader.parse(JSON.stringify(_data()))
 	check_equal(result.error, "", "error")
 	check_equal(result.map.size, Vector2i(3, 2), "size")
-	check_equal(result.map.terrain_at(Vector2i(2, 0)), Terrain.Type.WATER, "top right")
-	check_equal(result.map.terrain_at(Vector2i(0, 1)), Terrain.Type.ROCK, "bottom left")
+	check_equal(result.map.terrain_at(Vector2i(2, 0)), Catalog.WATER, "top right")
+	check_equal(result.map.terrain_at(Vector2i(0, 1)), Catalog.ROCK, "bottom left")
 	check_equal(result.map.tree_tiles(), [Vector2i(1, 0)] as Array[Vector2i], "tree tiles")
 
 
@@ -42,7 +40,8 @@ func test_terrain_rules() -> void:
 
 func test_bad_files_are_refused() -> void:
 	check_true(MapLoader.parse("{ oops").error.contains("Not valid JSON"), "broken JSON")
-	check_true(MapLoader.load_file("res://maps/none.json").error.contains("Can't open"), "missing file")
+	var missing := MapLoader.load_file("res://maps/none.json")
+	check_true(missing.error.contains("Can't open"), "missing file")
 	_check_refused({ "version": 2 }, "version")
 	_check_refused({ "version": null }, "version")
 	_check_refused({ "name": " " }, "name")

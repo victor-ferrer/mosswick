@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TerrainType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/terrain_type.gd" id="1_3o568"]
+
+[resource]
+script = ExtResource("1_3o568")
+id = "dirt"
+label = "Dirt"
+image_row = 2

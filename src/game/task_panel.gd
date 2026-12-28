@@ -1,13 +1,9 @@
+class_name TaskPanel
 extends VBoxContainer
 ## Lists the pending deliveries, oldest first. Click one to see where it is.
 ## Deliveries that say exactly the same share a row, except those on their way.
 
 signal task_chosen(delivery: Delivery)
-
-const Delivery := preload("res://src/sim/delivery.gd")
-const Goods := preload("res://src/sim/goods.gd")
-const Logistics := preload("res://src/sim/logistics.gd")
-const SimClock := preload("res://src/sim/sim_clock.gd")
 
 const SECONDS_BETWEEN_UPDATES := 0.2
 const STUCK := Color("ffab7a")
@@ -61,9 +57,9 @@ func _update() -> void:
 func _group(deliveries: Array[Delivery]) -> void:
 	_shown.clear()
 	_counts.clear()
-	var row_of := {}
+	var row_of: Dictionary[Array, int] = {}
 	for delivery in deliveries:
-		var key := [delivery.goods, delivery.from, delivery.to, delivery.status]
+		var key := [delivery.item, delivery.from, delivery.to, delivery.status]
 		if row_of.has(key) and delivery.status != Delivery.Status.ON_ITS_WAY:
 			_counts[row_of[key]] += 1
 		else:
@@ -87,12 +83,13 @@ func _fill(row: Button, delivery: Delivery, count: int) -> void:
 	if delivery.from != null:
 		route = "%s to %s" % [delivery.from.label(), delivery.to.label()]
 	var amount := "" if count == 1 else "%d " % count
-	row.text = "%s%s: %s\n%s, %d s" % [amount, Goods.LABELS[delivery.goods], route,
+	@warning_ignore("integer_division")
+	row.text = "%s%s: %s\n%s, %d s" % [amount, delivery.item.label, route,
 			Delivery.LABELS[delivery.status], delivery.ticks_waited / SimClock.TICKS_PER_SECOND]
 	var colour := WAITING
 	if delivery.is_stuck():
 		colour = STUCK
 	elif delivery.status == Delivery.Status.ON_ITS_WAY:
 		colour = MOVING
-	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		row.add_theme_color_override(state, colour)

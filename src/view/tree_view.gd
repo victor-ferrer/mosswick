@@ -1,8 +1,7 @@
+class_name TreeView
 extends TileMapLayer
 ## Draws the trees. They are taller than their tile, so y-sorting is on: things
 ## further down the screen are drawn over things further up.
-
-const GameMap := preload("res://src/sim/game_map.gd")
 
 const VARIANTS := 4
 

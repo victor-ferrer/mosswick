@@ -1,8 +1,6 @@
+class_name RoadNetwork
 extends RefCounted
 ## Knows which places are joined by road, and the way between them.
-
-const GameMap := preload("res://src/sim/game_map.gd")
-const Pathfinder := preload("res://src/sim/pathfinder.gd")
 
 const NO_NETWORK := -1
 

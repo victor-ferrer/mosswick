@@ -182,11 +182,11 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <div class="cols"><div>
 <h3>The idea: hold it by the door</h3>
 <p>The obvious way is to hold a building by its corner. But what you care about here is where the road will arrive. So the mouse holds the tile in front of the door, and the code works out the corner.</p>
-<pre><code>static func top_left_for(building_type: Type,
+<pre><code>static func top_left_for(building_type: BuildingType,
 		entrance_tile: Vector2i) -> Vector2i:
 	return entrance_tile - Vector2i(
-			RULES[building_type].door,
-			RULES[building_type].size.y)</code></pre>
+			building_type.door,
+			building_type.size.y)</code></pre>
 </div><div>
 <h3>Who checks what</h3>
 <p>Water, trees, roads and other doors are facts about the land, so the map checks them. "Someone is standing there" is about people, so the world checks that.</p>
@@ -211,7 +211,7 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 		return carrier.delivery.from
 	if carrier.delivery != null:
 		return carrier.delivery.to
-	if carrier.carrying != Goods.NOTHING:
+	if carrier.carrying != null:
 		return _nearest_storehouse(carrier)
 	return carrier.home</code></pre>
 <p>What if the road breaks on the way? The job goes back in the list, and the same few lines already know what comes next.</p>
@@ -247,7 +247,7 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <section class="band" id="you"><div class="in">
 <h2>Now open it yourself</h2>
 <div class="cols"><div>
-<ol><li>Install <a href="https://godotengine.org/download">Godot 4.8</a>, the standard version.</li><li>Download the code from <a href="https://github.com/victor-ferrer/mosswick">GitHub</a>.</li><li>Open <code>project.godot</code> and press F5 to play.</li><li>Change one number in <code>src/sim/building.gd</code> and play again.</li><li>Run the tests. Did you break something? Good, now you know what that number was for.</li></ol>
+<ol><li>Install <a href="https://godotengine.org/download">Godot 4.8</a>, the standard version.</li><li>Download the code from <a href="https://github.com/victor-ferrer/mosswick">GitHub</a>.</li><li>Open <code>project.godot</code> and press F5 to play.</li><li>Change one number in <code>data/buildings/mill.tres</code> and play again.</li><li>Run the tests. Did you break something? Good, now you know what that number was for.</li></ol>
 </div><div>
 <pre><code>godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd</code></pre>

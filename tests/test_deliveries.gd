@@ -1,14 +1,7 @@
 extends "res://tests/test_case.gd"
 
-const Building := preload("res://src/sim/building.gd")
-const Carrier := preload("res://src/sim/carrier.gd")
-const Delivery := preload("res://src/sim/delivery.gd")
-const GameMap := preload("res://src/sim/game_map.gd")
-const Goods := preload("res://src/sim/goods.gd")
-const World := preload("res://src/sim/world.gd")
-
-const GRAIN := Goods.Type.GRAIN
-const FLOUR := Goods.Type.FLOUR
+const GRAIN := Catalog.GRAIN
+const FLOUR := Catalog.FLOUR
 const ROW := 5 # All doors open onto this row.
 
 var world: World
@@ -17,7 +10,7 @@ var farm: Building
 var mill: Building
 
 
-func _place(type: Building.Type, door_column: int) -> Building:
+func _place(type: BuildingType, door_column: int) -> Building:
 	var building := Building.new(type, Building.top_left_for(type, Vector2i(door_column, ROW)))
 	check_true(world.place_building(building), "placed %s" % building.label())
 	return building
@@ -26,9 +19,9 @@ func _place(type: Building.Type, door_column: int) -> Building:
 # Storehouse, Farm and Mill side by side, without roads.
 func _village() -> void:
 	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
-	storehouse = _place(Building.Type.STOREHOUSE, 2)
-	farm = _place(Building.Type.FARM, 7)
-	mill = _place(Building.Type.MILL, 14)
+	storehouse = _place(Catalog.STOREHOUSE, 2)
+	farm = _place(Catalog.FARM, 7)
+	mill = _place(Catalog.MILL, 14)
 
 
 func _lay(from: int, to: int) -> void:
@@ -47,10 +40,10 @@ func _all_grain() -> int:
 	var total := 0
 	for building in world.map.buildings:
 		total += building.amount_of(GRAIN) + building.amount_of(FLOUR)
-		if building.type == Building.Type.MILL and building.is_working():
+		if building.type == Catalog.MILL and building.is_working():
 			total += 1
 	for carrier in world.logistics.carriers:
-		total += 1 if carrier.carrying != Goods.NOTHING else 0
+		total += 1 if carrier.carrying != null else 0
 	return total
 
 
@@ -59,7 +52,8 @@ func _check_nothing_lost(when: String) -> void:
 
 
 func _requests(building: Building) -> Array:
-	return world.logistics.deliveries.filter(func(delivery: Delivery) -> bool: return delivery.to == building)
+	return world.logistics.deliveries.filter(
+			func(delivery: Delivery) -> bool: return delivery.to == building)
 
 
 func _statuses(building: Building) -> Array:
@@ -97,8 +91,8 @@ func test_reasons_for_waiting() -> void:
 
 func test_no_goods() -> void:
 	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
-	storehouse = _place(Building.Type.STOREHOUSE, 2)
-	mill = _place(Building.Type.MILL, 14)
+	storehouse = _place(Catalog.STOREHOUSE, 2)
+	mill = _place(Catalog.MILL, 14)
 	_lay(2, 14)
 	_run(1)
 	check_equal(_statuses(mill).count(Delivery.Status.NO_GOODS), 10, "nobody has grain")
@@ -109,13 +103,14 @@ func test_requests_come_before_collections() -> void:
 	_lay(2, 14)
 	_run(20)
 	for carrier in world.logistics.carriers:
-		check_true(carrier.delivery != null and carrier.delivery.to == mill, "working for the Mill")
+		var is_for_mill := carrier.delivery != null and carrier.delivery.to == mill
+		check_true(is_for_mill, "working for the Mill")
 
 
 func test_collecting_when_nobody_needs_it() -> void:
 	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
-	storehouse = _place(Building.Type.STOREHOUSE, 2)
-	farm = _place(Building.Type.FARM, 7)
+	storehouse = _place(Catalog.STOREHOUSE, 2)
+	farm = _place(Catalog.FARM, 7)
 	_lay(2, 7)
 	_run(1200)
 	check_true(storehouse.amount_of(GRAIN) > 10, "grain is collected")
@@ -150,7 +145,8 @@ func test_broken_road_sends_goods_to_the_storehouse() -> void:
 	_run(200)
 	check_true(storehouse.amount_of(GRAIN) > 0, "grain came back to the Storehouse")
 	_check_nothing_lost("after the break")
-	check_equal(_statuses(mill).count(Delivery.Status.NO_ROAD), 10, "all requests are pending again")
+	var pending := _statuses(mill).count(Delivery.Status.NO_ROAD)
+	check_equal(pending, 10, "all requests are pending again")
 	_lay(13, 13)
 	_run(900)
 	check_true(mill.total_made > 0, "working after the repair")
@@ -165,7 +161,9 @@ func test_cut_off_carrier_waits_with_the_goods() -> void:
 	world.map.remove_road(Vector2i(8, ROW))
 	world.map.remove_road(Vector2i(13, ROW))
 	_run(200)
-	check_true(world.logistics.carriers.any(func(c: Carrier) -> bool: return c.carrying == GRAIN), "still holding it")
+	var is_held := world.logistics.carriers.any(
+			func(c: Carrier) -> bool: return c.carrying == GRAIN)
+	check_true(is_held, "still holding it")
 	_check_nothing_lost("while waiting")
 
 
@@ -184,11 +182,13 @@ func test_nothing_is_lost_when_roads_keep_changing() -> void:
 		world.tick()
 		_check_nothing_lost("at tick %d" % i)
 		for building in world.map.buildings:
-			for goods: int in Goods.LABELS:
-				check_true(building.amount_of(goods) >= 0, "no debts at tick %d" % i)
+			for item in Catalog.ITEMS:
+				check_true(building.amount_of(item) >= 0, "no debts at tick %d" % i)
 				if building != storehouse:
-					check_true(building.amount_of(goods) <= Building.LIMIT, "within the limit at tick %d" % i)
-		check_equal(mill.amount_of(GRAIN) + _requests(mill).size(), 10, "requests match what is missing")
+					var fits := building.amount_of(item) <= Building.LIMIT
+					check_true(fits, "within the limit at tick %d" % i)
+		var expected := mill.amount_of(GRAIN) + _requests(mill).size()
+		check_equal(expected, 10, "requests match what is missing")
 	_lay(2, 14)
 	var made := mill.total_made
 	_run(1500)

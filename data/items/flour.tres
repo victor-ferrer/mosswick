@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemType" format=3]
+
+[ext_resource type="Texture2D" path="res://art/goods.png" id="1_w42rf"]
+[ext_resource type="Script" path="res://src/sim/item_type.gd" id="2_42tad"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dccr7"]
+atlas = ExtResource("1_w42rf")
+region = Rect2(20, 0, 20, 20)
+
+[resource]
+script = ExtResource("2_42tad")
+label = "Flour"
+icon = SubResource("AtlasTexture_dccr7")

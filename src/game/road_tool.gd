@@ -1,12 +1,10 @@
+class_name RoadTool
 extends Node2D
 ## Lays or removes roads while the left button is held and dragged.
 
 signal mode_changed(mode: Mode)
 
 enum Mode { OFF, LAY, REMOVE }
-
-const GameMap := preload("res://src/sim/game_map.gd")
-const Grid := preload("res://src/view/grid.gd")
 
 var mode := Mode.OFF
 
