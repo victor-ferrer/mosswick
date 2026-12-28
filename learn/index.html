@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>How Mosswick was made</title>
-<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of seven milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
+<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of eight milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -40,14 +40,14 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <header class="hero">
 <div>
 <h1>How Mosswick was made</h1>
-<p>Mosswick is an original village game that runs in the browser. This guide builds it up in seven steps, from an empty project to a village that feeds its own mill.</p>
+<p>Mosswick is an original village game that runs in the browser. This guide builds it up in eight steps, from an empty project to a village that feeds its own mill.</p>
 <p>You need to know what a function and a variable are. You don't need to know Godot.</p>
 <a class="go" href="https://victor-ferrer.github.io/mosswick/">Play the game</a><a href="https://github.com/victor-ferrer/mosswick">See the code</a>
 </div>
 <img src="hero.webp" width="730" height="500" alt="Pixel-art village: a turf-roofed storehouse and a grain farm joined by a road, with carriers in blue walking between them and a mill made from a tree stump">
 </header>
 <nav aria-label="Milestones"><div>
-<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#you">Your turn</a>
+<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#m7">Toolbox</a><a href="#you">Your turn</a>
 </div><select id="lang" aria-label="Language / Idioma"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select></nav>
 
 <style>
@@ -193,7 +193,7 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <p>When you can't decide where a rule belongs, ask what it needs to know. Put it in the place that already knows.</p>
 </div></div>
 <div class="oops"><h3>What went wrong</h3><p>The first preview was a plain green block. The code loaded the picture while drawing, then let go of it, and Godot frees anything nobody holds. The picture was gone before it reached the screen. Keeping it in a constant fixed it.</p></div>
-<div class="try"><h3>Try it</h3><p>Let the player remove a building. How will the drawing code know which sprite to take away? <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-4.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/5">every line that changed</a>.</p></div>
+<div class="try"><h3>Try it</h3><p>Let the player remove a building. How will the drawing code know which sprite to take away? Try it before you read the last milestone. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-4.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/5">every line that changed</a>.</p></div>
 </div></section>
 
 <section class="band ms" id="m5"><div class="in">
@@ -243,6 +243,34 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <div class="try"><h3>Try it</h3><p>Add a building of your own that turns flour into something new. You shouldn't need to touch the carriers at all. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/7">every line that changed</a>.</p></div>
 </div></section>
 
+<style>.icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.icons div{background:#29423b;padding:12px 6px;text-align:center;font-size:14px;line-height:1.3}.icons img{width:60px;height:60px;margin:0 auto 6px;image-rendering:pixelated}</style>
+<section class="band ms" id="m7"><div class="in">
+<div class="top"><div>
+<h2>Milestone 6.5: a toolbox</h2>
+<p>A small step between two large ones. The buttons became a toolbox with icons, and you can now remove a building as well as a road.</p>
+<h3>What we added</h3>
+<ul><li>A toolbox that names the tool under the mouse</li><li>Six icons, each with its key in the corner</li><li>A tool that removes a building, after turning it red</li><li>A warning that says what you will lose</li></ul>
+</div><img src="m6-5.webp" width="1280" height="720" loading="lazy" alt="A storehouse turned red, with a panel warning what will be lost, above a toolbox with six icons"></div>
+<div class="cols"><div>
+<h3>The idea: ghosts</h3>
+<p>Putting a building down is easy, because nothing knows about it yet. Taking it away is harder. By then the map, the deliveries, the carriers and the pictures all remember it. Anything that still remembers a building that is gone is a ghost, and ghosts cause strange bugs much later.</p>
+<p>So the map announces that a building was removed, and everyone cleans up after themselves:</p>
+<pre><code>buildings.erase(building)
+for tile in Building.tiles_in(building.area()):
+	_covered.erase(tile)
+building_removed.emit(building)</code></pre>
+<p>One test places and removes buildings at random for 4,000 ticks, and looks for ghosts after each one.</p>
+</div><div>
+<div class="demo"><div class="icons">
+<div><img src="place_storehouse.png" width="40" height="40" alt=""><span>Storehouse</span></div><div><img src="place_farm.png" width="40" height="40" alt=""><span>Farm</span></div><div><img src="place_mill.png" width="40" height="40" alt=""><span>Mill</span></div>
+<div><img src="remove_building.png" width="40" height="40" alt=""><span>Remove building</span></div><div><img src="lay_road.png" width="40" height="40" alt=""><span>Lay road</span></div><div><img src="remove_road.png" width="40" height="40" alt=""><span>Remove road</span></div>
+</div></div>
+<h3>Icons need words</h3>
+<p>A picture alone is a guessing game for new players. The title of the toolbox names the tool under the mouse and says how to use it.</p>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Ask before removing a building that isn't empty. What should happen if it changes while the question is open? <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6-5.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/13">every line that changed</a>.</p></div>
+</div></section>
+
 <style>#you{background:var(--deep);color:var(--cream)}#you a{color:#f2c665}#you pre{background:#0d1e1a}</style>
 <section class="band" id="you"><div class="in">
 <h2>Now open it yourself</h2>
@@ -266,15 +294,15 @@ const t=s=>lang==='es'&&Object.hasOwn(ES,s)?ES[s]:s;
 const num=(n,d)=>n.toLocaleString(lang,{minimumFractionDigits:d,maximumFractionDigits:d});
 const pieces=[],labels=[],walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 while(walk.nextNode()){const n=walk.currentNode;if(n.data.trim()&&!n.parentElement.closest('script,style,pre,code,select,output,button'))pieces.push([n,n.data,n.data.trim()])}
-for(const e of document.querySelectorAll('img[alt],nav,svg[aria-label]')){const a=e.alt!==undefined?'alt':'aria-label';labels.push([e,a,e.getAttribute(a)])}
+for(const e of document.querySelectorAll('img:not([alt=""]),nav,svg[aria-label]')){const a=e.alt!==undefined?'alt':'aria-label';labels.push([e,a,e.getAttribute(a)])}
 const title=document.title,redraw=[];
 const setLang=l=>{lang=l;document.documentElement.lang=l;$('lang').value=l;document.title=t(title);
  for(const [n,all,key] of pieces)n.data=all.replace(key,()=>t(key));
  for(const [e,a,key] of labels)e.setAttribute(a,t(key));
  redraw.forEach(f=>f())};
 // Tests per milestone
-redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49]]
- .map(([n,c])=>`<div>${t(n)}<i style="width:${c/49*100}%">${c}${c===49?' '+t('tests'):''}</i></div>`).join(''));
+redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71]]
+ .map(([n,c])=>`<div>${t(n)}<i style="width:${c/71*100}%">${c}${c===71?' '+t('tests'):''}</i></div>`).join(''));
 
 // Tile picking
 const pick=$('pick'),shades=['#6f9a4f','#6a944b','#749f54'];let cells='';

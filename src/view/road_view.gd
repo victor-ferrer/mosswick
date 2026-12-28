@@ -11,7 +11,8 @@ var _map: GameMap
 func show_map(map: GameMap) -> void:
 	_map = map
 	_map.road_changed.connect(_on_road_changed)
-	_map.building_placed.connect(_on_building_placed)
+	_map.building_placed.connect(_redraw_entrance)
+	_map.building_removed.connect(_redraw_entrance)
 
 
 # The neighbours change too: they gain or lose a link.
@@ -21,8 +22,8 @@ func _on_road_changed(tile: Vector2i) -> void:
 		_redraw(tile + side)
 
 
-# A road at the entrance now reaches up to the door.
-func _on_building_placed(building: Building) -> void:
+# A road at the entrance reaches up to the door, if there is one.
+func _redraw_entrance(building: Building) -> void:
 	_redraw(building.entrance())
 
 

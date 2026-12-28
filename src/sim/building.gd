@@ -68,6 +68,11 @@ func tick() -> void:
 		total_made += 1
 
 
+## Whether nothing is stored inside.
+func is_empty() -> bool:
+	return _stock.values().all(func(amount: int) -> bool: return amount == 0)
+
+
 func amount_of(item: ItemType) -> int:
 	return _stock.get(item, 0)
 

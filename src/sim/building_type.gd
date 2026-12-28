@@ -5,6 +5,8 @@ extends Resource
 
 @export var label := ""
 @export var picture: Texture2D
+## For the toolbox, 40x40 pixels.
+@export var icon: Texture2D
 ## The input action that picks it, from the Input Map in the project settings.
 @export var action: StringName
 

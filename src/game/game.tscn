@@ -18,7 +18,8 @@
 [ext_resource type="Script" path="res://src/ui/task_panel.gd" id="17"]
 [ext_resource type="PackedScene" path="res://src/ui/info_panel.tscn" id="18"]
 [ext_resource type="Script" path="res://src/ui/notice.gd" id="19"]
-[ext_resource type="Script" path="res://src/ui/toolbar.gd" id="20"]
+[ext_resource type="PackedScene" path="res://src/ui/toolbox.tscn" id="20"]
+[ext_resource type="Script" path="res://src/game/removal_tool.gd" id="21"]
 
 [sub_resource type="InputEventAction" id="toggle_tasks"]
 action = &"toggle_tasks"
@@ -65,6 +66,9 @@ script = ExtResource("10")
 
 [node name="BuildingTool" type="Node2D" parent="."]
 script = ExtResource("15")
+
+[node name="RemovalTool" type="Node2D" parent="."]
+script = ExtResource("21")
 
 [node name="TileCursor" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -116,23 +120,17 @@ Zoom: wheel
 Back: Esc"
 horizontal_alignment = 2
 
-[node name="Toolbar" type="HBoxContainer" parent="Interface"]
+[node name="Toolbox" parent="Interface" instance=ExtResource("20")]
 unique_name_in_owner = true
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -782.0
-offset_top = -60.0
-offset_right = -16.0
+offset_top = -16.0
 offset_bottom = -16.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 2
-script = ExtResource("20")
 
 [node name="TaskPanel" type="VBoxContainer" parent="Interface"]
 unique_name_in_owner = true
@@ -143,7 +141,7 @@ anchor_bottom = 1.0
 offset_left = -296.0
 offset_top = 128.0
 offset_right = -16.0
-offset_bottom = -76.0
+offset_bottom = -16.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 4

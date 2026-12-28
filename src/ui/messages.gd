@@ -6,6 +6,11 @@ extends RefCounted
 const NOBODY_CAN_STAND_THERE := "Nobody can stand there"
 const NO_WAY_THERE := "There is no way to get there"
 const NO_ROAD_TO_REMOVE := "No road to remove"
+const NO_BUILDING_TO_REMOVE := "No building to remove"
+
+const HOW_TO_PLACE := "click where its door should open"
+const HOW_TO_REMOVE_BUILDING := "click a building"
+const HOW_TO_DRAG := "hold the left button and drag"
 
 const DELIVERY_STATUS: Dictionary[Delivery.Status, String] = {
 	Delivery.Status.NO_GOODS: "Nothing to deliver",
@@ -38,6 +43,18 @@ static func about_obstacle(obstacle: Obstacle) -> String:
 		Obstacle.Kind.PERSON:
 			return "Someone is standing there"
 	return ""
+
+
+## What will happen if this building is removed. It may be null.
+static func about_removal(building: Building) -> String:
+	if building == null:
+		return NO_BUILDING_TO_REMOVE
+	var lines := PackedStringArray(["Click to remove it"])
+	if not building.is_empty():
+		lines.append("What is inside will be lost")
+	if building.type.carriers > 0:
+		lines.append("Its carriers will leave")
+	return "\n".join(lines)
 
 
 ## How the work in a building is going. Empty if there is nothing to say.

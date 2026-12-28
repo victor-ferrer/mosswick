@@ -11,18 +11,19 @@ var _map: GameMap
 var _world: World
 var _villager: Villager
 var _clock := SimClock.new()
-var _carrier_views: Array[VillagerView] = []
+var _carrier_views: Dictionary[Carrier, VillagerView] = {}
 
 @onready var _cursor: TileCursor = $TileCursor
 @onready var _camera: MapCamera = $MapCamera
 @onready var _road_tool: RoadTool = $RoadTool
 @onready var _building_tool: BuildingTool = $BuildingTool
+@onready var _removal_tool: RemovalTool = $RemovalTool
 @onready var _path_view: PathView = $PathView
 @onready var _standing: Node2D = $Standing
 @onready var _villager_view: VillagerView = $Standing/VillagerView
 @onready var _highlight: Highlight = $Highlight
 @onready var _info_panel: InfoPanel = %InfoPanel
-@onready var _toolbar: Toolbar = %Toolbar
+@onready var _toolbox: Toolbox = %Toolbox
 @onready var _task_panel: TaskPanel = %TaskPanel
 @onready var _notice: Notice = %Notice
 
@@ -46,6 +47,7 @@ func _set_up_picture() -> void:
 	($Standing/BuildingView as BuildingView).show_map(_map)
 	_villager_view.follow(_villager)
 	_world.logistics.carrier_added.connect(_add_carrier_view)
+	_world.logistics.carrier_removed.connect(_remove_carrier_view)
 	_camera.set_bounds(Grid.rect_of_area(Rect2i(Vector2i.ZERO, _map.size)))
 
 
@@ -53,11 +55,12 @@ func _set_up_interface() -> void:
 	_task_panel.use_logistics(_world.logistics)
 	_task_panel.task_chosen.connect(_show_task)
 	_road_tool.use_map(_map)
-	_road_tool.mode_changed.connect(func(_mode: RoadTool.Mode) -> void: _update_toolbar())
+	_road_tool.mode_changed.connect(func(_mode: RoadTool.Mode) -> void: _update_toolbox())
 	_building_tool.use_world(_world)
-	_building_tool.changed.connect(_update_toolbar)
-	_toolbar.road_mode_chosen.connect(_toggle_road_tool)
-	_toolbar.building_chosen.connect(_toggle_building_tool)
+	_building_tool.changed.connect(_update_toolbox)
+	_removal_tool.use_world(_world)
+	_removal_tool.changed.connect(_update_toolbox)
+	_toolbox.tool_chosen.connect(_toggle_tool)
 
 
 func _show_load_error(error: String) -> void:
@@ -66,7 +69,7 @@ func _show_load_error(error: String) -> void:
 	_villager_view.hide()
 	_camera.set_process(false)
 	_camera.set_process_unhandled_input(false)
-	_toolbar.disable()
+	_toolbox.disable()
 	set_process(false)
 
 
@@ -74,7 +77,7 @@ func _process(delta: float) -> void:
 	for i in _clock.advance(delta):
 		_world.tick()
 	_villager_view.update_view(_clock.fraction())
-	for view in _carrier_views:
+	for view: VillagerView in _carrier_views.values():
 		view.update_view(_clock.fraction())
 	_path_view.update_view(_villager)
 	_point_at_mouse()
@@ -86,6 +89,10 @@ func _point_at_mouse() -> void:
 	if _building_tool.is_active():
 		_cursor.hide()
 		_info_panel.show_plan(_building_tool.type, _building_tool.obstacle())
+	elif _removal_tool.is_active() and _map.contains(tile):
+		var building := _map.building_at(tile)
+		_cursor.point_at(tile, building != null)
+		_info_panel.show_tile(_map, tile, Messages.about_removal(building))
 	elif _map.contains(tile):
 		var problem := _road_tool.problem_at(tile)
 		_cursor.point_at(tile, problem.is_empty())
@@ -101,7 +108,12 @@ func _add_carrier_view(carrier: Carrier) -> void:
 	view.show_goods()
 	_standing.add_child(view)
 	view.follow(carrier)
-	_carrier_views.append(view)
+	_carrier_views[carrier] = view
+
+
+func _remove_carrier_view(carrier: Carrier) -> void:
+	_carrier_views[carrier].queue_free()
+	_carrier_views.erase(carrier)
 
 
 # Looks at the carrier if there is one, and otherwise at whoever is waiting.
@@ -140,30 +152,51 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _is_tool_active() -> bool:
-	return _road_tool.mode != RoadTool.Mode.OFF or _building_tool.is_active()
+	return _tool_in_hand() != Toolbox.NOTHING
+
+
+# The input action of the tool being used.
+func _tool_in_hand() -> StringName:
+	if _building_tool.is_active():
+		return _building_tool.type.action
+	if _removal_tool.is_active():
+		return Toolbox.REMOVE_BUILDING
+	match _road_tool.mode:
+		RoadTool.Mode.LAY:
+			return Toolbox.LAY_ROAD
+		RoadTool.Mode.REMOVE:
+			return Toolbox.REMOVE_ROAD
+	return Toolbox.NOTHING
+
+
+# Choosing the tool already in hand puts it away.
+func _toggle_tool(action: StringName) -> void:
+	var was_in_hand := _tool_in_hand() == action
+	_put_tools_away()
+	if not was_in_hand:
+		_take_tool(action)
+	_update_toolbox()
+
+
+func _take_tool(action: StringName) -> void:
+	match action:
+		Toolbox.LAY_ROAD:
+			_road_tool.set_mode(RoadTool.Mode.LAY)
+		Toolbox.REMOVE_ROAD:
+			_road_tool.set_mode(RoadTool.Mode.REMOVE)
+		Toolbox.REMOVE_BUILDING:
+			_removal_tool.set_active(true)
+		_:
+			for type in Catalog.BUILDINGS:
+				if type.action == action:
+					_building_tool.choose(type)
 
 
 func _put_tools_away() -> void:
 	_road_tool.set_mode(RoadTool.Mode.OFF)
 	_building_tool.choose(null)
+	_removal_tool.set_active(false)
 
 
-# Choosing the tool already in hand puts it away.
-func _toggle_road_tool(mode: RoadTool.Mode) -> void:
-	var was_active := _road_tool.mode == mode
-	_put_tools_away()
-	if not was_active:
-		_road_tool.set_mode(mode)
-	_update_toolbar()
-
-
-func _toggle_building_tool(type: BuildingType) -> void:
-	var was_active := _building_tool.type == type
-	_put_tools_away()
-	if not was_active:
-		_building_tool.choose(type)
-	_update_toolbar()
-
-
-func _update_toolbar() -> void:
-	_toolbar.show_choice(_building_tool.type, _road_tool.mode)
+func _update_toolbox() -> void:
+	_toolbox.show_choice(_tool_in_hand())

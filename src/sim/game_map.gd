@@ -7,6 +7,8 @@ extends RefCounted
 signal road_changed(tile: Vector2i)
 ## Sent after a building is placed.
 signal building_placed(building: Building)
+## Sent after a building is removed.
+signal building_removed(building: Building)
 
 ## The four sides of a tile. A road's links are the sum of the sides where
 ## another road or a door touches it, so every combination is a number from 0 to
@@ -147,6 +149,17 @@ func place_building(building: Building) -> bool:
 	for tile in Building.tiles_in(building.area()):
 		_covered[tile] = building
 	building_placed.emit(building)
+	return true
+
+
+## Removes a building and everything inside. Returns whether it was there.
+func remove_building(building: Building) -> bool:
+	if not buildings.has(building):
+		return false
+	buildings.erase(building)
+	for tile in Building.tiles_in(building.area()):
+		_covered.erase(tile)
+	building_removed.emit(building)
 	return true
 
 

@@ -3,11 +3,13 @@
 [ext_resource type="Texture2D" path="res://art/storehouse.png" id="1_sq6mp"]
 [ext_resource type="Script" path="res://src/sim/building_type.gd" id="2_fmeq2"]
 [ext_resource type="Script" path="res://src/sim/item_type.gd" id="3_o3iid"]
+[ext_resource type="Texture2D" path="res://art/icons/place_storehouse.png" id="icon"]
 
 [resource]
 script = ExtResource("2_fmeq2")
 label = "Storehouse"
 picture = ExtResource("1_sq6mp")
+icon = ExtResource("icon")
 action = &"place_storehouse"
 size = Vector2i(3, 2)
 door = 1
