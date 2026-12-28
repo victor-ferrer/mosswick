@@ -4,6 +4,7 @@ extends Control
 
 const SimClock := preload("res://src/sim/sim_clock.gd")
 
+const GUIDE_URL := "https://victor-ferrer.github.io/mosswick/learn/"
 const TREE_COUNT := 26
 const FIREFLY_COUNT := 18
 const LEAF_COLOURS: Array[Color] = [
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	%Play.pressed.connect(_on_play_pressed)
 	%Play.grab_focus()
+	%Guide.pressed.connect(func() -> void: OS.shell_open(GUIDE_URL))
 	# A fixed seed gives the same forest on every visit.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7

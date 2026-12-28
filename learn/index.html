@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How Mosswick was made</title>
+<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of seven milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. Also a game development tutorial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6eed8,#12251f);--ink:light-dark(#1d2b25,#f1e9d2);--soft:light-dark(#e7dbb9,#1c382f);--link:light-dark(#8c3f1c,#f0a878);--rust:#c26a3c;--deep:#17302b;--cream:#f6eed8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans","Nunito Sans",sans-serif;line-height:1.08;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,52px)}h2{font-size:clamp(30px,4.4vw,42px)}h3{font-size:22px}
+p,ul,ol{margin:0 0 1em;max-width:66ch}li{margin-bottom:.35em}a{color:var(--link)}img{max-width:100%;height:auto;display:block}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+pre{overflow-x:auto;background:var(--deep);color:var(--cream);padding:16px 18px;margin:0 0 1em;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:4}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}pre code{font-size:1em;overflow-wrap:normal}
+button{font:700 16px "Nunito Sans",sans-serif;min-height:44px;padding:8px 18px;border:0;background:var(--rust);color:#1b0d05;cursor:pointer}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--deep);color:var(--cream);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch}
+.hero div{padding:clamp(32px,5vw,72px) max(5vw,16px);align-self:center}.hero p{font-size:19px}
+.hero img{width:100%;height:100%;min-height:300px;object-fit:cover;image-rendering:pixelated}
+.hero a{display:inline-block;margin:0 12px 10px 0;padding:11px 20px;font-weight:700;color:var(--cream);border:2px solid var(--cream);text-decoration:none}
+.hero a.go{background:#f2c665;border-color:#f2c665;color:#17302b}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero img{order:-1;max-height:46vh}}
+nav{background:var(--rust);position:sticky;top:0;z-index:2}nav div{display:flex;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 14px}nav a:hover{background:#d98653}
+@media(max-width:900px){nav{position:static}}
+</style>
+<header class="hero">
+<div>
+<h1>How Mosswick was made</h1>
+<p>Mosswick is an original village game that runs in the browser. This guide builds it up in seven steps, from an empty project to a village that feeds its own mill.</p>
+<p>You need to know what a function and a variable are. You don't need to know Godot.</p>
+<a class="go" href="https://victor-ferrer.github.io/mosswick/">Play the game</a><a href="https://github.com/victor-ferrer/mosswick">See the code</a>
+</div>
+<img src="hero.webp" width="730" height="500" alt="Pixel-art village: a turf-roofed storehouse and a grain farm joined by a road, with carriers in blue walking between them and a mill made from a tree stump">
+</header>
+<nav aria-label="Milestones"><div>
+<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#you">Your turn</a>
+</div></nav>
+
+<style>
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:26px 0}
+.split div{padding:24px;background:var(--soft)}.split div:first-child{background:var(--deep);color:var(--cream)}.split p:last-child{margin:0}
+.grow{display:grid;gap:7px;margin-top:22px}.grow div{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:12px}
+.grow i{display:block;font-style:normal;font-weight:700;background:#6f9a4f;color:#10200f;padding:5px 10px;white-space:nowrap}
+@media(max-width:640px){.split{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="idea"><div class="in">
+<h2>Keep the rules apart from the picture</h2>
+<p>One decision shaped everything else. The game has two halves, and the first knows nothing about the second.</p>
+<div class="split">
+<div><h3>The rules</h3><p>What is where, who is walking, how much grain is left. Plain code in <code>src/sim</code>, moved on 10 times a second.</p></div>
+<div><h3>The picture</h3><p>Tiles, sprites, camera and buttons, in <code>src/view</code> and <code>src/game</code>. It asks the rules what is going on, and draws it on every frame.</p></div>
+</div>
+<p>Because the rules need no screen, a computer can check them in seconds. Every milestone added tests, and all the older ones had to keep passing:</p>
+<div class="grow" id="grow"></div>
+</div></section>
+
+<style>
+.ms:nth-of-type(odd){background:var(--soft)}
+.ms .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(22px,4vw,52px);align-items:center;margin-bottom:30px}
+.ms .top img{width:100%;border:4px solid var(--deep)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4vw,52px)}
+.oops{background:var(--rust);color:#1b0d05;padding:20px 24px;margin:26px 0 0}.oops p{margin:0;max-width:80ch}.oops h3{margin-bottom:.3em}
+.try{margin-top:26px;border-top:4px solid #6f9a4f;padding-top:16px}.try p:last-child{margin:0}
+.demo{background:var(--deep);color:var(--cream);padding:20px;margin:0 0 1em}.demo p{margin:12px 0 0}.demo output{font-weight:700;color:#f2c665}
+@media(max-width:760px){.ms .top,.cols{grid-template-columns:minmax(0,1fr)}}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;list-style:none;padding:0;margin:0 0 30px;max-width:none}
+.pipe li{background:var(--deep);color:var(--cream);padding:18px;margin:0}.pipe b{display:block;font-size:19px;color:#f2c665}
+@media(max-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<section class="band ms" id="m0"><div class="in">
+<h2>Milestone 0: publish an empty game</h2>
+<p>The first version did nothing but show a title. The real work was behind it: every change to the code now reaches the web page by itself.</p>
+<ol class="pipe"><li><b>Push</b>New code arrives on GitHub.</li><li><b>Test</b>If a test fails, everything stops here.</li><li><b>Build</b>Godot makes the web version.</li><li><b>Publish</b>GitHub Pages shows it to everyone.</li></ol>
+<div class="cols"><div>
+<h3>What we added</h3>
+<ul><li>A Godot project with a title screen</li><li>A small test runner</li><li>A workflow file that does the four steps above</li><li><code>SimClock</code>, the heartbeat of the rules</li></ul>
+<p>Why publish first? Problems with web builds are easy to find while the game is tiny, and hard to find later.</p>
+</div><div>
+<h3>The idea: a steady heartbeat</h3>
+<p>One computer draws 144 frames a second and another 20. If villagers took a step per frame, they would run on fast computers. So frame time goes into a jar, and each time a tenth of a second has gathered, the rules move on by one tick.</p>
+<pre><code>func advance(delta: float) -> int:
+	_leftover += delta
+	var due := int((_leftover + 0.000001) / TICK_LENGTH)
+	_leftover = maxf(_leftover - due * TICK_LENGTH, 0.0)
+	var ticks := mini(due, MAX_TICKS_PER_FRAME)
+	total_ticks += ticks
+	return ticks</code></pre>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Make the fireflies on the title screen dim when you click. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-0.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/1">every line that changed</a>.</p></div>
+</div></section>
+
+<section class="band ms" id="m1"><div class="in">
+<div class="top"><div>
+<h2>Milestone 1: a map you can explore</h2>
+<p>The land is a grid of 64 by 64 tiles. Each one has a single terrain: grass, forest floor, dirt, water or rock. You can move around, zoom, and point at a tile to see what it is.</p>
+<h3>What we added</h3>
+<ul><li>A map file you can edit as text, one letter per tile</li><li>A loader that refuses a broken file and says where the problem is</li><li>A camera that stays on the map</li><li>Tile picking with the mouse</li></ul>
+</div><img src="m1.webp" width="1280" height="720" loading="lazy" alt="A clearing of dirt surrounded by grass, with one tile outlined and a panel describing it"></div>
+<div class="cols"><div>
+<h3>The idea: which tile is that?</h3>
+<p>The mouse gives a position in pixels. Divide by the size of a tile, round down, and you have the column and row. Tiles are drawn 64 wide but only 48 high, and that squash is what makes the land look seen from an angle.</p>
+<pre><code>static func tile_at(world: Vector2) -> Vector2i:
+	return Vector2i((world / Vector2(TILE_SIZE)).floor())</code></pre>
+<p>Rounding down matters. Just left of the map is column -1, but rounding towards zero would call it column 0.</p>
+</div><div>
+<style>#pick{width:100%;display:block;touch-action:pan-y;cursor:crosshair}</style>
+<div class="demo"><svg id="pick" viewBox="0 0 384 192" role="img" aria-label="A small grid of tiles. Point at one to see the calculation."></svg>
+<p>Point at the grid, or tap it.<br><output id="pickout"></output></p></div>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Add a marsh, where you can walk but not build. One test will fail partway, and tell you what is missing. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-1.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/2">every line that changed</a>.</p></div>
+</div></section>
+
+<section class="band ms" id="m2"><div class="in">
+<div class="top"><div>
+<h2>Milestone 2: trees and roads</h2>
+<p>About a thousand trees arrived, and you can draw roads between them by holding the mouse button and dragging. Corners and crossings join up by themselves.</p>
+<h3>What we added</h3>
+<ul><li>Trees that block walking and building</li><li>A road tool for laying and removing</li><li>A reason in words whenever a tile is refused</li><li>Drawing order, so near trees cover far ones</li></ul>
+</div><img src="m2.webp" width="1280" height="720" loading="lazy" alt="Pale roads with corners and a crossing on the dirt clearing"></div>
+<div class="cols"><div>
+<h3>The idea: sixteen shapes from four numbers</h3>
+<p>A road can touch another on four sides. Give each side a number: up 1, right 2, down 4, left 8. Add up the sides that touch a road, and every possible shape gets its own number from 0 to 15. That number is the place of its picture in the image.</p>
+<pre><code>for side: int in SIDES:
+	if has_road(tile + SIDES[side]):
+		links += side</code></pre>
+<h3>Signals</h3>
+<p>When a road changes, the map announces it with a <em>signal</em>. It doesn't know who listens. The drawing code does, and repaints that tile and its four neighbours.</p>
+</div><div>
+<style>#roads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#roads button{aspect-ratio:4/3;min-height:0;padding:0;border:1px solid #547a3c;background:#6f9a4f;color:#10200f;font-size:15px;position:relative;overflow:hidden}#roads span{position:absolute;inset:0;background:url(roads.png) 0 0/400% 400%;image-rendering:pixelated;display:grid;place-items:center}</style>
+<div class="demo"><div id="roads"></div><p>Click tiles to lay or remove road. Each number is the sum of the sides that touch another road.</p></div>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Let the player clear trees. It touches the rules, the picture and the tool, so you will see how all three connect. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-2.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/3">every line that changed</a>.</p></div>
+</div></section>
+
+<section class="band ms" id="m3"><div class="in">
+<div class="top"><div>
+<h2>Milestone 3: someone to walk around</h2>
+<p>Click anywhere and a villager finds the way there, around trees and over the fords. Click again halfway and they change their mind without a jump.</p>
+<h3>What we added</h3>
+<ul><li>A villager who walks from tile to tile</li><li>Pathfinding with Godot's own <code>AStarGrid2D</code></li><li>Dots that show the way ahead</li><li>A message when there is no way</li></ul>
+<p>A* is a search that always continues from the most promising tile: the one where the steps so far, plus a guess at what is left, is smallest.</p>
+</div><img src="m3.webp" width="1280" height="720" loading="lazy" alt="A small villager in a rust-coloured cloak walking towards a ring that marks the destination"></div>
+<div class="cols"><div>
+<h3>The idea: smooth walking from slow rules</h3>
+<p>The rules move 10 times a second, but the screen redraws 60 times or more. Drawn only on ticks, a villager jerks along. So the picture asks one more question: how far are we between two ticks?</p>
+<pre><code>func position(fraction := 0.0) -> Vector2:
+	if not is_walking():
+		return Vector2(tile)
+	return Vector2(tile).lerp(Vector2(next_tile),
+			(_ticks_done + fraction) / _ticks_needed)</code></pre>
+<p><code>lerp</code> finds a point between two others. The rules stay simple, and the walk looks smooth.</p>
+</div><div>
+<style>.lane{position:relative;height:62px;background:#a3835a;margin-bottom:6px;overflow:hidden;color:#1b0d05;font-weight:700;padding:4px 10px}.lane i{position:absolute;bottom:2px;left:0;width:32px;height:48px;background:url(villager.png) 0 -96px;image-rendering:pixelated}</style>
+<div class="demo"><div class="lane">Only on ticks<i id="w1"></i></div><div class="lane">With the fraction<i id="w2"></i></div>
+<p><button id="walk" aria-pressed="false">Pause</button></p><p>Both villagers follow the same rules. Only the drawing differs.</p></div>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Make villagers faster on roads. Then notice that they don't choose the road, and find out why. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-3.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/4">every line that changed</a>.</p></div>
+</div></section>
+
+<section class="band ms" id="m4"><div class="in">
+<div class="top"><div>
+<h2>Milestone 4: buildings with doors</h2>
+<p>You can place a Storehouse, a Farm and a Mill. They cover different amounts of ground, and each has a door that needs free space in front of it. A see-through preview turns red when something is in the way.</p>
+<h3>What we added</h3>
+<ul><li>Three buildings, described in one small table</li><li>Rules for where they fit</li><li>The green or red preview</li><li>Villagers who go around a new building</li></ul>
+</div><img src="m4.webp" width="1280" height="720" loading="lazy" alt="A red preview of a mill overlapping a storehouse, with a message saying the Storehouse is in the way"></div>
+<div class="cols"><div>
+<h3>The idea: hold it by the door</h3>
+<p>The obvious way is to hold a building by its corner. But what you care about here is where the road will arrive. So the mouse holds the tile in front of the door, and the code works out the corner.</p>
+<pre><code>static func top_left_for(building_type: Type,
+		entrance_tile: Vector2i) -> Vector2i:
+	return entrance_tile - Vector2i(
+			RULES[building_type].door,
+			RULES[building_type].size.y)</code></pre>
+</div><div>
+<h3>Who checks what</h3>
+<p>Water, trees, roads and other doors are facts about the land, so the map checks them. "Someone is standing there" is about people, so the world checks that.</p>
+<p>When you can't decide where a rule belongs, ask what it needs to know. Put it in the place that already knows.</p>
+</div></div>
+<div class="oops"><h3>What went wrong</h3><p>The first preview was a plain green block. The code loaded the picture while drawing, then let go of it, and Godot frees anything nobody holds. The picture was gone before it reached the screen. Keeping it in a constant fixed it.</p></div>
+<div class="try"><h3>Try it</h3><p>Let the player remove a building. How will the drawing code know which sprite to take away? <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-4.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/5">every line that changed</a>.</p></div>
+</div></section>
+
+<section class="band ms" id="m5"><div class="in">
+<div class="top"><div>
+<h2>Milestone 5: carriers and their tasks</h2>
+<p>Three carriers live in each Storehouse. Join the doors by road and they take grain from the Farm to the Mill. A list shows every pending delivery, and says what is wrong when one is stuck.</p>
+<h3>What we added</h3>
+<ul><li>Goods inside buildings and in people's hands</li><li>Requests, served oldest first</li><li>Carriers who never leave the road</li><li>The task list, where a click takes you to the place</li></ul>
+</div><img src="m5.webp" width="1280" height="720" loading="lazy" alt="Carriers in blue bringing sheaves of grain to a mill, next to a list of tasks in green, white and orange"></div>
+<div class="cols"><div>
+<h3>The idea: decide from the facts</h3>
+<p>A carrier has no list of steps to follow. They look at two facts, whether they have a job and whether their hands are full, and that says where to go.</p>
+<pre><code>func _target_of(carrier: Carrier) -> Building:
+	if carrier.is_fetching():
+		return carrier.delivery.from
+	if carrier.delivery != null:
+		return carrier.delivery.to
+	if carrier.carrying != Goods.NOTHING:
+		return _nearest_storehouse(carrier)
+	return carrier.home</code></pre>
+<p>What if the road breaks on the way? The job goes back in the list, and the same few lines already know what comes next.</p>
+</div><div>
+<div class="demo"><p style="margin-top:0"><button id="job" aria-pressed="true">Has a job: yes</button> <button id="hands" aria-pressed="false">Hands full: no</button></p><p>The carrier goes to<br><output id="goes" style="font-size:24px"></output></p></div>
+<h3>Testing with chance</h3>
+<p>One test adds and removes roads at random for 3,000 ticks. After every tick it counts all the grain in the world, to be sure that none was lost.</p>
+</div></div>
+<div class="oops"><h3>What went wrong</h3><p>Clicking a task also sent the villager walking, because the click went through the list to the map. The first fix didn't work, and looking at a screenshot wasn't enough to notice. What settled it was a check that compared two pictures and measured whether anyone had moved.</p></div>
+<div class="try"><h3>Try it</h3><p>Let the player choose a task to do first. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-5.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/6">every line that changed</a>.</p></div>
+</div></section>
+
+<section class="band ms" id="m6"><div class="in">
+<div class="top"><div>
+<h2>Milestone 6: a village that runs itself</h2>
+<p>Farms grow grain, Mills grind it into flour, and Storehouses collect it. Join them by road, then sit back and watch.</p>
+<h3>What we added</h3>
+<ul><li>A Farm makes 1 grain in 8 seconds</li><li>A Mill turns 1 grain into 1 flour in 6 seconds</li><li>Each holds up to 10 of an item, then stops</li><li>Sails that turn while the Mill works</li></ul>
+</div><img src="m6.webp" width="1280" height="720" loading="lazy" alt="The mill at work, with its panel showing progress, grain and flour, while carriers walk the road"></div>
+<div class="cols"><div>
+<h3>The idea: back pressure</h3>
+<p>Nobody plans the work, yet it balances. If carriers are too busy to collect flour, the Mill fills up and stops. It then needs no more grain, so the carriers are free, and they collect the flour.</p>
+<p>A simple limit of 10 does all of that. Real factories use the same trick.</p>
+</div><div>
+<h3>Make it work, then make it fast</h3>
+<p>The first version was right but slow. In a test village of 32 buildings, one tick took 20 milliseconds. Most of the 350 deliveries were asking the same question, so now the first answer is remembered and copied.</p>
+<div class="grow"><div>Before<i style="width:100%">20.6 ms</i></div><div>After<i style="width:14%;min-width:78px">2.9 ms</i></div></div>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Add a building of your own that turns flour into something new. You shouldn't need to touch the carriers at all. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/7">every line that changed</a>.</p></div>
+</div></section>
+
+<style>#you{background:var(--deep);color:var(--cream)}#you a{color:#f2c665}#you pre{background:#0d1e1a}</style>
+<section class="band" id="you"><div class="in">
+<h2>Now open it yourself</h2>
+<div class="cols"><div>
+<ol><li>Install <a href="https://godotengine.org/download">Godot 4.8</a>, the standard version.</li><li>Download the code from <a href="https://github.com/victor-ferrer/mosswick">GitHub</a>.</li><li>Open <code>project.godot</code> and press F5 to play.</li><li>Change one number in <code>src/sim/building.gd</code> and play again.</li><li>Run the tests. Did you break something? Good, now you know what that number was for.</li></ol>
+</div><div>
+<pre><code>godot --headless --path . --import
+godot --headless --path . --script res://tests/run_tests.gd</code></pre>
+<h3>What comes next</h3>
+<p>Milestone 7 replaces instant building with builders and delivered materials. Milestone 8 adds saving, sound and softer edges between terrains.</p>
+</div></div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+// Tests per milestone
+$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49]]
+ .map(([n,t])=>`<div>${n}<i style="width:${t/49*100}%">${t}${t===49?' tests':''}</i></div>`).join('');
+
+// Tile picking
+const pick=$('pick'),shades=['#6f9a4f','#6a944b','#749f54'];let cells='';
+for(let y=0;y<4;y++)for(let x=0;x<6;x++)cells+=`<rect x="${x*64}" y="${y*48}" width="64" height="48" fill="${shades[(x*2+y*5)%3]}" stroke="#547a3c"/>`;
+pick.innerHTML=cells+'<rect id="cur" width="61" height="45" fill="#ffe9a855" stroke="#ffe9a8" stroke-width="3"/><circle id="dot" r="4" fill="#17302b"/>';
+const point=(px,py)=>{const x=Math.min(383,Math.max(0,px)),y=Math.min(191,Math.max(0,py)),c=Math.floor(x/64),r=Math.floor(y/48);
+ $('cur').setAttribute('x',c*64+1.5);$('cur').setAttribute('y',r*48+1.5);$('dot').setAttribute('cx',x);$('dot').setAttribute('cy',y);
+ $('pickout').innerHTML=`${Math.round(x)} / 64 = ${(x/64).toFixed(2)}, so column ${c}<br>${Math.round(y)} / 48 = ${(y/48).toFixed(2)}, so row ${r}`};
+const at=e=>{const b=pick.getBoundingClientRect();point((e.clientX-b.left)/b.width*384,(e.clientY-b.top)/b.height*192)};
+pick.addEventListener('pointermove',at);pick.addEventListener('pointerdown',at);point(222,115);
+
+// Road shapes
+const W=5,H=4,road=new Set([6,7,8,12,17]),box=$('roads');
+box.innerHTML=Array.from({length:W*H},(_,i)=>`<button data-i="${i}"></button>`).join('');
+const paint=()=>[...box.children].forEach((b,i)=>{const x=i%W,y=i/W|0,on=(a,c)=>a>=0&&a<W&&c>=0&&c<H&&road.has(c*W+a);
+ const n=on(x,y-1)*1+on(x+1,y)*2+on(x,y+1)*4+on(x-1,y)*8,here=road.has(i);
+ b.innerHTML=here?`<span style="background-position:${n%4/3*100}% ${(n>>2)/3*100}%">${n}</span>`:'';
+ b.setAttribute('aria-pressed',here);b.setAttribute('aria-label',`Column ${x}, row ${y}: ${here?'road, number '+n:'no road'}`)});
+box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;road.has(i)?road.delete(i):road.add(i);paint()});paint();
+
+// Ticks and frames. Four ticks per tile of 64 pixels, as in the game.
+let time=0,last=0,going=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const place=(el,ticks)=>{const w=el.parentNode.clientWidth+32,x=ticks*16%w;el.style.transform=`translateX(${x-32}px)`;el.style.backgroundPositionX=-(Math.floor(x/16)%4)*32+'px'};
+const draw=()=>{const t=time*10;place($('w1'),Math.floor(t));place($('w2'),t)};
+const frame=now=>{if(!going)return;time+=Math.min(.1,(now-last)/1000);last=now;draw();requestAnimationFrame(frame)};
+const start=()=>{last=performance.now();requestAnimationFrame(frame)};
+const label=()=>$('walk').textContent=going?'Pause':'Walk';
+$('walk').addEventListener('click',()=>{going=!going;label();if(going)start()});
+time=.93;draw();label();$('walk').removeAttribute('aria-pressed');if(going)start();
+
+// Where a carrier goes
+let job=true,full=false;
+const decide=()=>{$('job').textContent='Has a job: '+(job?'yes':'no');$('hands').textContent='Hands full: '+(full?'yes':'no');
+ $('job').setAttribute('aria-pressed',job);$('hands').setAttribute('aria-pressed',full);
+ $('goes').textContent=job?(full?'the building that wants the item':'the building that has the item'):(full?'the nearest Storehouse':'their home')};
+$('job').addEventListener('click',()=>{job=!job;decide()});$('hands').addEventListener('click',()=>{full=!full;decide()});decide();
+}
+</script>
+</body>
+</html>
