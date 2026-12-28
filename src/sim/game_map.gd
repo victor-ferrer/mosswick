@@ -70,22 +70,22 @@ func is_walkable(tile: Vector2i) -> bool:
 
 
 func is_buildable(tile: Vector2i) -> bool:
-	return build_problem(tile).is_empty()
+	return obstacle_at(tile) == null
 
 
-## Why nothing can be built here, in words for the player. Empty if it can.
-func build_problem(tile: Vector2i) -> String:
+## What stops anything from being built on this tile, or null.
+func obstacle_at(tile: Vector2i) -> Obstacle:
 	if not contains(tile):
-		return "Outside the map"
+		return Obstacle.new(Obstacle.Kind.OUTSIDE)
 	if not terrain_at(tile).is_buildable:
-		return "Can't build on %s" % terrain_at(tile).label.to_lower()
+		return Obstacle.of_terrain(terrain_at(tile))
 	if has_tree(tile):
-		return "A tree is in the way"
+		return Obstacle.new(Obstacle.Kind.TREE)
 	if building_at(tile) != null:
-		return "The %s is in the way" % building_at(tile).label()
+		return Obstacle.of_building(Obstacle.Kind.BUILDING, building_at(tile).type)
 	if has_road(tile):
-		return "There is a road here"
-	return ""
+		return Obstacle.new(Obstacle.Kind.ROAD)
+	return null
 
 
 func has_road(tile: Vector2i) -> bool:
@@ -126,22 +126,22 @@ func door_at(tile: Vector2i) -> Building:
 	return null
 
 
-## Why this building can't go here, in words for the player. Empty if it can.
-func placement_problem(building: Building) -> String:
+## What stops this building from going here, or null.
+func obstacle_to(building: Building) -> Obstacle:
 	for tile in Building.tiles_in(building.area()):
-		var problem := build_problem(tile)
-		if not problem.is_empty():
-			return problem
+		var obstacle := obstacle_at(tile)
+		if obstacle != null:
+			return obstacle
 		if door_at(tile) != null:
-			return "That would block the door of the %s" % door_at(tile).label()
+			return Obstacle.of_building(Obstacle.Kind.DOOR, door_at(tile).type)
 	if not is_walkable(building.entrance()):
-		return "The door needs free ground in front of it"
-	return ""
+		return Obstacle.new(Obstacle.Kind.NO_ROOM_AT_DOOR)
+	return null
 
 
 ## Places a building if the ground allows it. Returns whether it did.
 func place_building(building: Building) -> bool:
-	if not placement_problem(building).is_empty():
+	if obstacle_to(building) != null:
 		return false
 	buildings.append(building)
 	for tile in Building.tiles_in(building.area()):

@@ -10,6 +10,7 @@
 script = ExtResource("3_j5x2k")
 label = "Mill"
 picture = ExtResource("2_qw1qp")
+action = &"place_mill"
 size = Vector2i(2, 2)
 uses = ExtResource("5_3iw88")
 makes = ExtResource("1_nky1h")

@@ -32,18 +32,18 @@ func send(villager: Villager, to: Vector2i) -> bool:
 	return true
 
 
-## Why this building can't go here, in words for the player. Empty if it can.
-func placement_problem(building: Building) -> String:
+## What stops this building from going here, or null.
+func obstacle_to(building: Building) -> Obstacle:
 	for villager: Villager in villagers + (logistics.carriers as Array):
 		if (building.area().has_point(villager.tile)
 				or building.area().has_point(villager.next_tile)):
-			return "Someone is standing there"
-	return map.placement_problem(building)
+			return Obstacle.new(Obstacle.Kind.PERSON)
+	return map.obstacle_to(building)
 
 
 ## Places a building if it fits. Returns whether it did.
 func place_building(building: Building) -> bool:
-	return placement_problem(building).is_empty() and map.place_building(building)
+	return obstacle_to(building) == null and map.place_building(building)
 
 
 # Anyone on the move may have planned to walk where the building now stands.

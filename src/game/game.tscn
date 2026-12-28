@@ -15,43 +15,16 @@
 [ext_resource type="Script" path="res://src/view/building_view.gd" id="14"]
 [ext_resource type="Script" path="res://src/game/building_tool.gd" id="15"]
 [ext_resource type="Script" path="res://src/view/highlight.gd" id="16"]
-[ext_resource type="Script" path="res://src/game/task_panel.gd" id="17"]
+[ext_resource type="Script" path="res://src/ui/task_panel.gd" id="17"]
+[ext_resource type="PackedScene" path="res://src/ui/info_panel.tscn" id="18"]
+[ext_resource type="Script" path="res://src/ui/notice.gd" id="19"]
+[ext_resource type="Script" path="res://src/ui/toolbar.gd" id="20"]
 
-[sub_resource type="InputEventKey" id="key_r"]
-keycode = 82
+[sub_resource type="InputEventAction" id="toggle_tasks"]
+action = &"toggle_tasks"
 
-[sub_resource type="InputEventKey" id="key_x"]
-keycode = 88
-
-[sub_resource type="Shortcut" id="shortcut_r"]
-events = [SubResource("key_r")]
-
-[sub_resource type="Shortcut" id="shortcut_x"]
-events = [SubResource("key_x")]
-
-[sub_resource type="InputEventKey" id="key_1"]
-keycode = 49
-
-[sub_resource type="Shortcut" id="shortcut_1"]
-events = [SubResource("key_1")]
-
-[sub_resource type="InputEventKey" id="key_2"]
-keycode = 50
-
-[sub_resource type="Shortcut" id="shortcut_2"]
-events = [SubResource("key_2")]
-
-[sub_resource type="InputEventKey" id="key_3"]
-keycode = 51
-
-[sub_resource type="Shortcut" id="shortcut_3"]
-events = [SubResource("key_3")]
-
-[sub_resource type="InputEventKey" id="key_t"]
-keycode = 84
-
-[sub_resource type="Shortcut" id="shortcut_t"]
-events = [SubResource("key_t")]
+[sub_resource type="Shortcut" id="shortcut_tasks"]
+events = [SubResource("toggle_tasks")]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -101,28 +74,16 @@ script = ExtResource("5")
 
 [node name="Interface" type="CanvasLayer" parent="."]
 
-[node name="TilePanel" type="PanelContainer" parent="Interface"]
+[node name="InfoPanel" parent="Interface" instance=ExtResource("18")]
+unique_name_in_owner = true
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 266.0
 offset_bottom = 60.0
-mouse_filter = 2
-
-[node name="Margin" type="MarginContainer" parent="Interface/TilePanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 8
-
-[node name="TileInfo" type="Label" parent="Interface/TilePanel/Margin"]
-unique_name_in_owner = true
-layout_mode = 2
 
 [node name="Notice" type="Label" parent="Interface"]
 unique_name_in_owner = true
-visible = false
+mouse_filter = 2
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
@@ -136,6 +97,7 @@ theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.15, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+script = ExtResource("19")
 
 [node name="Help" type="Label" parent="Interface"]
 anchors_preset = 1
@@ -154,7 +116,8 @@ Zoom: wheel
 Back: Esc"
 horizontal_alignment = 2
 
-[node name="Tools" type="HBoxContainer" parent="Interface"]
+[node name="Toolbar" type="HBoxContainer" parent="Interface"]
+unique_name_in_owner = true
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
@@ -168,66 +131,8 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
-
-[node name="PlaceStorehouse" type="Button" parent="Interface/Tools"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(142, 44)
-layout_mode = 2
-tooltip_text = "Click to place it"
-focus_mode = 0
-theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
-toggle_mode = true
-shortcut = SubResource("shortcut_1")
-text = "Storehouse (1)"
-
-[node name="PlaceFarm" type="Button" parent="Interface/Tools"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(142, 44)
-layout_mode = 2
-tooltip_text = "Click to place it"
-focus_mode = 0
-theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
-toggle_mode = true
-shortcut = SubResource("shortcut_2")
-text = "Farm (2)"
-
-[node name="PlaceMill" type="Button" parent="Interface/Tools"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(142, 44)
-layout_mode = 2
-tooltip_text = "Click to place it"
-focus_mode = 0
-theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
-toggle_mode = true
-shortcut = SubResource("shortcut_3")
-text = "Mill (3)"
-
-[node name="LayRoad" type="Button" parent="Interface/Tools"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 44)
-layout_mode = 2
-tooltip_text = "Hold the left button and drag"
-focus_mode = 0
-theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
-toggle_mode = true
-shortcut = SubResource("shortcut_r")
-text = "Lay road (R)"
-
-[node name="RemoveRoad" type="Button" parent="Interface/Tools"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 44)
-layout_mode = 2
-tooltip_text = "Hold the left button and drag"
-focus_mode = 0
-theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
-toggle_mode = true
-shortcut = SubResource("shortcut_x")
-text = "Remove road (X)"
+alignment = 2
+script = ExtResource("20")
 
 [node name="TaskPanel" type="VBoxContainer" parent="Interface"]
 unique_name_in_owner = true
@@ -252,7 +157,7 @@ theme_override_colors/font_pressed_color = Color(1, 0.85, 0.5, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.5, 1)
 toggle_mode = true
 button_pressed = true
-shortcut = SubResource("shortcut_t")
+shortcut = SubResource("shortcut_tasks")
 text = "Tasks: 0 (T)"
 
 [node name="Scroll" type="ScrollContainer" parent="Interface/TaskPanel"]

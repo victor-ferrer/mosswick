@@ -140,7 +140,7 @@ func test_wheel_over_the_task_list_does_not_zoom() -> void:
 
 func test_escape_puts_the_tool_away() -> void:
 	await _open_game()
-	var button: Button = _game.get_node("%LayRoad")
+	var button: Button = _game.get_node("%Toolbar/lay_road")
 	await _press_key(KEY_R)
 	check_true(button.button_pressed, "tool in hand")
 	await _press_key(KEY_ESCAPE)
@@ -151,7 +151,7 @@ func test_panel_describes_the_tile_under_the_mouse() -> void:
 	await _open_game()
 	await _move_mouse(_on_screen(_villager.tile))
 	await wait_frames(2)
-	var info: Label = _game.get_node("%TileInfo")
+	var info: Label = _game.get_node("%InfoPanel/Margin/Label")
 	var expected := "Column %d, row %d" % [_villager.tile.x, _villager.tile.y]
 	check_true(info.text.contains(expected), info.text)
 
@@ -161,3 +161,24 @@ func test_title_screen_opens() -> void:
 	await wait_frames(2)
 	var play: Button = title.get_node("%Play")
 	check_true(play.is_visible_in_tree(), "Play button")
+
+
+func test_keys_move_the_camera() -> void:
+	await _open_game()
+	var before := _camera.position
+	for is_pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_D
+		event.keycode = KEY_D
+		event.pressed = is_pressed
+		_send(event)
+		await wait_frames(5)
+	check_true(_camera.position.x > before.x, "D moves it to the right")
+
+
+func test_every_building_has_a_button_with_its_key() -> void:
+	await _open_game()
+	for type in Catalog.BUILDINGS:
+		var button: Button = _game.get_node("%Toolbar").get_node(String(type.action))
+		check_true(button.text.begins_with(type.label), button.text)
+		check_true(not Messages.key_for(type.action).is_empty(), "key for %s" % type.label)

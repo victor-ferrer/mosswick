@@ -8,6 +8,7 @@
 script = ExtResource("2_fmeq2")
 label = "Storehouse"
 picture = ExtResource("1_sq6mp")
+action = &"place_storehouse"
 size = Vector2i(3, 2)
 door = 1
 is_storehouse = true

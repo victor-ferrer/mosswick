@@ -18,7 +18,7 @@ func test_a_full_farm_stops() -> void:
 	_run(farm, 500)
 	check_equal(farm.amount_of(GRAIN), Building.LIMIT, "grain")
 	check_true(not farm.is_working(), "stopped")
-	check_true(farm.work_problem().contains("no room"), "says why")
+	check_equal(farm.state(), Building.State.FULL, "says why")
 
 
 func test_a_farm_grows_when_there_is_room() -> void:
@@ -36,7 +36,7 @@ func test_a_mill_needs_grain() -> void:
 	var mill := _build(Catalog.MILL)
 	_run(mill, 200)
 	check_equal(mill.amount_of(FLOUR), 0, "nothing from nothing")
-	check_true(mill.work_problem().contains("grain"), "says what is missing")
+	check_equal(mill.state(), Building.State.WAITING, "says what is missing")
 	mill.change_amount(GRAIN, 2)
 	_run(mill, 1)
 	check_equal(mill.amount_of(GRAIN), 1, "takes one grain when it starts")
@@ -57,4 +57,4 @@ func test_a_storehouse_makes_nothing() -> void:
 	var storehouse := _build(Catalog.STOREHOUSE)
 	_run(storehouse, 200)
 	check_equal(storehouse.total_made, 0, "made")
-	check_equal(storehouse.work_problem(), "", "and that is no problem")
+	check_equal(storehouse.state(), Building.State.IDLE, "and that is no problem")

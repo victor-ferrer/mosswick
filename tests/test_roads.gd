@@ -27,7 +27,7 @@ func test_blocked_tiles_are_refused() -> void:
 	]
 	for tile in blocked:
 		check_true(not map.lay_road(tile), "no road at %s" % tile)
-		check_true(not map.build_problem(tile).is_empty(), "a reason is given at %s" % tile)
+		check_true(map.obstacle_at(tile) != null, "a reason is given at %s" % tile)
 	check_true(not map.is_walkable(Vector2i(2, 0)), "trees block walking")
 
 

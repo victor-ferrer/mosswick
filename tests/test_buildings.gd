@@ -44,7 +44,7 @@ func test_bad_places_are_refused() -> void:
 		var map := _meadow()
 		changes[what].call(map)
 		var count := map.buildings.size()
-		check_true(not map.placement_problem(mill).is_empty(), "reason given for " + what)
+		check_true(map.obstacle_to(mill) != null, "reason given for " + what)
 		check_true(not map.place_building(mill), "refused because of " + what)
 		check_equal(map.buildings.size(), count, "nothing added because of " + what)
 	var edge := Building.new(Catalog.MILL, Vector2i(0, 8))
