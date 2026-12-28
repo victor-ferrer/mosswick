@@ -30,9 +30,11 @@ func problem_at(tile: Vector2i) -> String:
 	match mode:
 		Mode.LAY:
 			# Drawing over an existing road is harmless, so it is no problem.
-			return "" if _map.has_road(tile) else _map.build_problem(tile)
+			if _map.has_road(tile):
+				return ""
+			return Messages.about_obstacle(_map.obstacle_at(tile))
 		Mode.REMOVE:
-			return "" if _map.has_road(tile) else "No road to remove"
+			return "" if _map.has_road(tile) else Messages.NO_ROAD_TO_REMOVE
 	return ""
 
 

@@ -5,15 +5,6 @@ extends RefCounted
 
 enum Status { NO_GOODS, NO_ROAD, NO_CARRIER, WAITING, ON_ITS_WAY }
 
-## What the player reads.
-const LABELS := {
-	Status.NO_GOODS: "Nothing to deliver",
-	Status.NO_ROAD: "No road between the doors",
-	Status.NO_CARRIER: "No carrier on this road",
-	Status.WAITING: "Waiting for a carrier",
-	Status.ON_ITS_WAY: "On its way",
-}
-
 var item: ItemType
 var to: Building
 ## Where the item comes from, or null while that isn't known.

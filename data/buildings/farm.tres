@@ -9,6 +9,7 @@
 script = ExtResource("3_mak7e")
 label = "Farm"
 picture = ExtResource("2_njn5k")
+action = &"place_farm"
 size = Vector2i(3, 3)
 makes = ExtResource("1_iyd7s")
 ticks = 80

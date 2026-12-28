@@ -33,3 +33,25 @@ extends Villager
 **`null` instead of -1.** "Carrying nothing" used to be a special number. Now items are objects, and nothing is simply `null`.
 
 **A strict setting.** `project.godot` now treats a variable without a type as an error. Nobody has to remember the rule, because the tests stop if it is broken.
+
+## 3. A smaller game screen
+
+**One job per script.** `game.gd` had grown to 230 lines and did everything the player sees. It now only connects the parts. The panel, the toolbar and the short messages look after themselves, in `src/ui`. The toolbar makes a button for every building in the `Catalog`, so a new building needs no new button.
+
+**Rules that don't talk.** The rules used to answer with sentences such as "A tree is in the way". Now they answer with a fact, an `Obstacle` of kind `TREE`, and `Messages` turns it into words. If the game is ever translated, most of the work is in that one file. A test checks that every fact has its words.
+
+**Actions instead of keys.** The code used to ask "is D pressed?". Now it asks for the action `move_right`, and the Input Map in the project settings says which keys do that. Change a key there, and the label on the button follows.
+
+## What we left alone
+
+- **Our own clock** instead of `_physics_process`. The tests can run a thousand ticks at once without opening the game.
+- **Maps in JSON** instead of Godot resources. They are easy to read, compare and edit by hand.
+- **Buildings and carriers partly assembled in code**, and **no shared theme** for the interface. Both would be nice, and neither is in the way yet.
+
+## Exercise (optional)
+
+Add a key that centres the camera on the villager.
+
+1. Create the action in the project settings, under Input Map.
+2. Decide which script should listen for it. Who knows both the camera and the villager?
+3. Write the test first, in `test_game_screen.gd`, and watch it fail.

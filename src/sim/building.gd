@@ -3,6 +3,9 @@ extends RefCounted
 ## A building on the map: where it is, what is inside and how its work is going.
 ## What is the same for all buildings of a kind is in BuildingType.
 
+## IDLE means that nothing is stopping it, or that it is not a kind that works.
+enum State { IDLE, WORKING, FULL, WAITING }
+
 ## The most a building holds of an item it uses or makes. Storehouses have no
 ## limit.
 const LIMIT := 10
@@ -38,20 +41,23 @@ func progress() -> float:
 	return 1.0 - float(_ticks_left) / type.ticks if is_working() else 0.0
 
 
-## Why it can't start on the next item, in words for the player. Empty if it can.
-func work_problem() -> String:
+## How its work is going. FULL is for lack of room, WAITING for lack of what it
+## uses.
+func state() -> State:
+	if is_working():
+		return State.WORKING
 	if type.makes != null and amount_of(type.makes) >= LIMIT:
-		return "Stopped: no room for more %s" % type.makes.label.to_lower()
+		return State.FULL
 	if type.uses != null and amount_of(type.uses) == 0:
-		return "Waiting for %s" % type.uses.label.to_lower()
-	return ""
+		return State.WAITING
+	return State.IDLE
 
 
 func tick() -> void:
 	if type.makes == null:
 		return
 	if not is_working():
-		if not work_problem().is_empty():
+		if state() != State.IDLE:
 			return
 		if type.uses != null:
 			change_amount(type.uses, -1)

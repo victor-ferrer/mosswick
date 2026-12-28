@@ -1,7 +1,7 @@
 class_name MapCamera
 extends Camera2D
-## Moves over the map: WASD or arrow keys, dragging with the right or middle
-## mouse button, and the wheel to zoom.
+## Moves over the map: with the move and zoom actions of the Input Map, or by
+## dragging with the right or middle mouse button.
 
 const ZOOM_LEVELS: Array[float] = [0.5, 0.75, 1.0, 1.5, 2.0]
 const START_ZOOM := 2
@@ -36,25 +36,25 @@ static func clamp_centre(centre: Vector2, view: Vector2, bounds: Rect2) -> Vecto
 
 
 func _process(delta: float) -> void:
-	var direction := Vector2(
-		_held(KEY_D, KEY_RIGHT) - _held(KEY_A, KEY_LEFT),
-		_held(KEY_S, KEY_DOWN) - _held(KEY_W, KEY_UP))
-	_move_to(position + direction.normalized() * KEY_SPEED * delta / zoom.x)
+	var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	_move_to(position + direction * KEY_SPEED * delta / zoom.x)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		if event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
-			_move_to(position - event.relative / zoom.x)
-	elif event is InputEventMouseButton and event.pressed:
-		# Interface nodes pass the wheel on even when they stop clicks, so check
-		# that the mouse isn't over one of them.
-		if get_viewport().gui_get_hovered_control() != null:
-			return
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_change_zoom(1, event.position)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_change_zoom(-1, event.position)
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		if motion.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			_move_to(position - motion.relative / zoom.x)
+		return
+	var step := 0
+	if event.is_action_pressed(&"zoom_in"):
+		step = 1
+	elif event.is_action_pressed(&"zoom_out"):
+		step = -1
+	# Interface nodes pass the wheel on even when they stop clicks, so check that
+	# the mouse isn't over one of them.
+	if step != 0 and get_viewport().gui_get_hovered_control() == null:
+		_change_zoom(step, get_viewport().get_mouse_position())
 
 
 # Zooms while keeping the same spot of land under the mouse.
@@ -68,9 +68,3 @@ func _change_zoom(step: int, mouse: Vector2) -> void:
 
 func _move_to(centre: Vector2) -> void:
 	position = clamp_centre(centre, get_viewport_rect().size / zoom.x, _bounds)
-
-
-# Physical keys go by position, so WASD also works on an AZERTY keyboard.
-func _held(letter: Key, arrow: Key) -> float:
-	var is_held := Input.is_physical_key_pressed(letter) or Input.is_physical_key_pressed(arrow)
-	return 1.0 if is_held else 0.0

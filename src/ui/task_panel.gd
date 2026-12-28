@@ -40,7 +40,8 @@ func _process(delta: float) -> void:
 # that is half done.
 func _update() -> void:
 	_group(_logistics.deliveries)
-	_toggle.text = "Tasks: %d (T)" % _logistics.deliveries.size()
+	_toggle.text = "Tasks: %d (%s)" % [
+			_logistics.deliveries.size(), Messages.key_for(&"toggle_tasks")]
 	while _rows.get_child_count() < _shown.size():
 		_rows.add_child(_new_row(_rows.get_child_count()))
 	for i in _rows.get_child_count():
@@ -84,8 +85,9 @@ func _fill(row: Button, delivery: Delivery, count: int) -> void:
 		route = "%s to %s" % [delivery.from.label(), delivery.to.label()]
 	var amount := "" if count == 1 else "%d " % count
 	@warning_ignore("integer_division")
+	var seconds := delivery.ticks_waited / SimClock.TICKS_PER_SECOND
 	row.text = "%s%s: %s\n%s, %d s" % [amount, delivery.item.label, route,
-			Delivery.LABELS[delivery.status], delivery.ticks_waited / SimClock.TICKS_PER_SECOND]
+			Messages.DELIVERY_STATUS[delivery.status], seconds]
 	var colour := WAITING
 	if delivery.is_stuck():
 		colour = STUCK

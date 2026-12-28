@@ -31,9 +31,9 @@ func is_active() -> bool:
 	return type != null
 
 
-## Why the building can't go where the mouse is. Empty if it can.
-func problem() -> String:
-	return _world.placement_problem(_planned())
+## What stops the building from going where the mouse is, or null.
+func obstacle() -> Obstacle:
+	return _world.obstacle_to(_planned())
 
 
 func _planned() -> Building:
@@ -62,14 +62,14 @@ func _draw() -> void:
 	if not is_active():
 		return
 	var building := _planned()
-	var colour := GOOD if problem().is_empty() else BAD
+	var colour := GOOD if obstacle() == null else BAD
 	var ground := Grid.rect_of_area(building.area())
 	draw_rect(ground, Color(colour, 0.35))
 	var corner := Vector2(ground.position.x, ground.end.y - type.picture.get_height())
 	draw_texture(type.picture, corner, Color(colour, 0.7))
 	# Red squares show exactly which tiles are the trouble.
 	for tile in Building.tiles_in(building.area()):
-		if not _world.map.build_problem(tile).is_empty():
+		if _world.map.obstacle_at(tile) != null:
 			draw_rect(Grid.rect_of(tile).grow(-2), Color(BAD, 0.6))
 	var step := Grid.rect_of(building.entrance())
 	draw_rect(step.grow(-1.5), colour, false, 3.0)
