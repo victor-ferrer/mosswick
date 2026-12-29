@@ -11,7 +11,9 @@ var _camera: Camera2D
 
 func _open_game() -> void:
 	tree.root.size = SCREEN
-	_game = add_scene("res://src/game/game.tscn")
+	# Never the settings of whoever runs the tests.
+	_game = add_scene("res://src/game/game.tscn",
+			func(game: Node) -> void: game.settings = GameSettings.new())
 	_map = _game._map
 	_villager = _game._villager
 	_camera = _game.get_node("MapCamera")
@@ -227,3 +229,26 @@ func test_removing_a_building() -> void:
 	check_equal(_villager.destination(), before, "the villager stays")
 	await wait_frames(2)
 	check_equal(_game.get_node("Standing/BuildingView").get_child_count(), 0, "sprites left")
+
+
+func test_the_game_starts_with_the_carriers_from_the_settings() -> void:
+	await _open_game()
+	check_equal(_game._world.logistics.carriers.size(), 5, "carriers by default")
+	var settings := GameSettings.new()
+	settings.carriers = 2
+	var other := add_scene("res://src/game/game.tscn",
+			func(game: Node) -> void: game.settings = settings)
+	check_equal(other._world.logistics.carriers.size(), 2, "carriers after a change")
+	check_equal(other._carrier_views.size(), 2, "pictures")
+
+
+func test_a_building_can_be_placed_on_a_carrier() -> void:
+	await _open_game()
+	# One to the left of the villager, who does block building.
+	var beside: Array = _game._world.logistics.carriers.filter(
+			func(other: Carrier) -> bool: return other.tile.x < _villager.tile.x)
+	var carrier: Carrier = beside[0]
+	await _press_key(KEY_3)
+	await _click(_on_screen(carrier.tile + Vector2i(-1, 1)))
+	check_equal(_map.buildings.size(), 1, "placed")
+	check_true(_map.is_walkable(carrier.tile), "the carrier is out of the way")

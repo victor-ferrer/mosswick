@@ -34,6 +34,7 @@ Every push to `main` runs the tests, builds the web version and publishes it.
 | `src/view` | Drawing, camera and tile picking |
 | `src/game` | The game screen and its tools, which join rules and view |
 | `src/ui` | Panels, buttons and everything the game says to the player |
+| `src/settings` | What the player can adjust, and the screen for it |
 | `src/title` | The title screen |
 | `maps` | Map files |
 | `art` | Images. All placeholders, made by scripts in `tools` |

@@ -5,27 +5,31 @@ extends RefCounted
 ## can be served, and collect only when nobody is waiting for something.
 
 signal carrier_added(carrier: Carrier)
-signal carrier_removed(carrier: Carrier)
 
-## Ticks between two carriers leaving the same home, so they don't walk on top
-## of each other.
-const TICKS_BETWEEN_LEAVING := 6
+## How long someone keeps a door busy. The next carrier waits, so that they don't
+## walk on top of each other.
+const TICKS_AT_DOOR := 4
+## How many tiles to look at for a place out of the way.
+const SEARCH_LIMIT := 400
+const NOWHERE := Vector2i(-1, -1)
 
 ## Everything not yet delivered, oldest first.
 var deliveries: Array[Delivery] = []
 var carriers: Array[Carrier] = []
 
 var _map: GameMap
-var _roads: RoadNetwork
+var _roads: WalkNetwork
+var _ground: WalkNetwork
 var _roads_seen := 0
 var _now := 0
-# When the next carrier may leave each home.
-var _next_leaving: Dictionary[Building, int] = {}
+# When each door is free again.
+var _door_free_at: Dictionary[Building, int] = {}
 
 
-func _init(map: GameMap) -> void:
+func _init(map: GameMap, ground: WalkNetwork) -> void:
 	_map = map
-	_roads = RoadNetwork.new(map)
+	_ground = ground
+	_roads = WalkNetwork.new(map, true)
 	map.building_placed.connect(_on_building_placed)
 	map.building_removed.connect(_on_building_removed)
 
@@ -38,9 +42,7 @@ func tick() -> void:
 		carrier.tick()
 	if _roads.version != _roads_seen:
 		_roads_seen = _roads.version
-		for carrier in carriers:
-			if carrier.is_walking():
-				_send_to_target(carrier)
+		_check_jobs()
 	for carrier in carriers:
 		if not carrier.is_walking():
 			_carry_on(carrier)
@@ -56,21 +58,59 @@ func carrier_of(delivery: Delivery) -> Carrier:
 	return null
 
 
+func add_carrier(tile: Vector2i) -> Carrier:
+	var carrier := Carrier.new(tile)
+	carriers.append(carrier)
+	carrier_added.emit(carrier)
+	return carrier
+
+
+## The walkable tile closest to "start" on foot for which "is_good" is true, or
+## NOWHERE. It looks further and further away, in rings.
+func nearest_tile(start: Vector2i, is_good: Callable) -> Vector2i:
+	var seen: Dictionary[Vector2i, bool] = { start: true }
+	var to_visit: Array[Vector2i] = [start]
+	var index := 0
+	while index < to_visit.size() and index < SEARCH_LIMIT:
+		var tile := to_visit[index]
+		index += 1
+		if is_good.call(tile):
+			return tile
+		for side: Vector2i in GameMap.SIDES.values():
+			var next := tile + side
+			if not seen.has(next) and _map.is_walkable(next):
+				seen[next] = true
+				to_visit.append(next)
+	return NOWHERE
+
+
+# Roads have changed. Carriers with goods look for another way, and nobody goes
+# to fetch something that can no longer be delivered.
+func _check_jobs() -> void:
+	for carrier in carriers:
+		if carrier.is_fetching():
+			var delivery := carrier.delivery
+			if not _roads.are_joined(delivery.from.entrance(), delivery.to.entrance()):
+				_give_up(carrier)
+				_stop(carrier)
+		elif carrier.carrying != null and carrier.is_walking():
+			_send_to_target(carrier)
+
+
+# Whoever stands on the new building comes out by its door. Everyone who walks
+# over open ground looks again for the way.
 func _on_building_placed(building: Building) -> void:
-	for i in building.type.carriers:
-		var carrier := Carrier.new(building)
-		carriers.append(carrier)
-		carrier_added.emit(carrier)
+	for carrier in carriers:
+		if (building.area().has_point(carrier.tile)
+				or building.area().has_point(carrier.next_tile)):
+			carrier.move_to(building.entrance())
+		elif carrier.is_walking() and carrier.carrying == null:
+			_send_to_target(carrier)
 
 
-# Its carriers leave, and nobody keeps a job that has to do with it.
+# Nobody keeps a job that has to do with it.
 func _on_building_removed(building: Building) -> void:
-	_next_leaving.erase(building)
-	for carrier: Carrier in carriers.duplicate():
-		if carrier.home == building:
-			_give_up(carrier)
-			carriers.erase(carrier)
-			carrier_removed.emit(carrier)
+	_door_free_at.erase(building)
 	for carrier in carriers:
 		if carrier.delivery == null:
 			continue
@@ -195,8 +235,6 @@ func _try_to_start(delivery: Delivery) -> void:
 
 
 func _assign(carrier: Carrier, delivery: Delivery) -> void:
-	if carrier.is_inside():
-		_next_leaving[carrier.home] = _now + TICKS_BETWEEN_LEAVING
 	delivery.status = Delivery.Status.ON_ITS_WAY
 	carrier.delivery = delivery
 	_send_to_target(carrier)
@@ -253,9 +291,7 @@ func _nearest_free_carrier(building: Building) -> Carrier:
 	for carrier in carriers:
 		if not carrier.is_free() or not _can_reach(carrier, building):
 			continue
-		if carrier.is_inside() and _next_leaving.get(carrier.home, 0) > _now:
-			continue
-		var distance := _roads.distance(carrier.next_tile, building.entrance())
+		var distance := _ground.distance(carrier.next_tile, building.entrance())
 		if best == null or distance < best_distance:
 			best = carrier
 			best_distance = distance
@@ -264,11 +300,13 @@ func _nearest_free_carrier(building: Building) -> Carrier:
 
 # --- Carriers ---
 
-# From inside, the only way out is a road at the door.
+# With goods they need a road. With empty hands, any ground will do.
+func _network_for(carrier: Carrier) -> WalkNetwork:
+	return _ground if carrier.carrying == null else _roads
+
+
 func _can_reach(carrier: Carrier, building: Building) -> bool:
-	if carrier.is_inside():
-		return _roads.are_joined(carrier.tile, building.entrance())
-	return _roads.can_reach(carrier.next_tile, building.entrance())
+	return _network_for(carrier).can_reach(carrier.next_tile, building.entrance())
 
 
 # Where a carrier should be going, or null if there is nowhere to go.
@@ -279,7 +317,7 @@ func _target_of(carrier: Carrier) -> Building:
 		return carrier.delivery.to
 	if carrier.carrying != null:
 		return _nearest_storehouse(carrier)
-	return carrier.home
+	return null
 
 
 func _nearest_storehouse(carrier: Carrier) -> Building:
@@ -299,12 +337,17 @@ func _send_to_target(carrier: Carrier) -> void:
 	var path: Array[Vector2i] = []
 	var target := _target_of(carrier)
 	if target != null:
-		path = _roads.find_path(carrier.next_tile, target.entrance())
+		path = _network_for(carrier).find_path(carrier.next_tile, target.entrance())
 	if path.is_empty():
 		_give_up(carrier)
-		# They finish the step they are on, and wait there.
-		path = [carrier.next_tile]
-	carrier.follow(path)
+		_stop(carrier)
+	else:
+		carrier.follow(path)
+
+
+# They finish the step they are on, and wait there.
+func _stop(carrier: Carrier) -> void:
+	carrier.follow([carrier.next_tile])
 
 
 # The job can't be done. The request goes back in the list for someone else. A
@@ -323,8 +366,13 @@ func _give_up(carrier: Carrier) -> void:
 func _carry_on(carrier: Carrier) -> void:
 	var target := _target_of(carrier)
 	if target == null:
+		if carrier.is_free():
+			_step_aside(carrier)
 		return
 	if carrier.tile == target.entrance():
+		if _door_free_at.get(target, 0) > _now:
+			return
+		_door_free_at[target] = _now + TICKS_AT_DOOR
 		_arrive(carrier, target)
 		target = _target_of(carrier)
 	if target != null and carrier.tile != target.entrance():
@@ -340,3 +388,18 @@ func _arrive(carrier: Carrier, building: Building) -> void:
 		carrier.carrying = null
 		deliveries.erase(carrier.delivery)
 		carrier.delivery = null
+
+
+# With nothing to do, carriers wait where they are in nobody's way.
+func _step_aside(carrier: Carrier) -> void:
+	var is_taken := func(tile: Vector2i) -> bool:
+		return carriers.any(func(other: Carrier) -> bool:
+			return other != carrier and other.is_free() and other.destination() == tile)
+	var is_good := func(tile: Vector2i) -> bool:
+		return (not _map.has_road(tile) and _map.door_at(tile) == null
+				and not is_taken.call(tile))
+	if is_good.call(carrier.tile):
+		return
+	var place := nearest_tile(carrier.tile, is_good)
+	if place != NOWHERE:
+		carrier.follow(_ground.find_path(carrier.tile, place))

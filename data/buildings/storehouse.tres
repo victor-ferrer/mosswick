@@ -14,4 +14,3 @@ action = &"place_storehouse"
 size = Vector2i(3, 2)
 door = 1
 is_storehouse = true
-carriers = 3

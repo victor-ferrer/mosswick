@@ -1,5 +1,7 @@
 # Milestone 6.5: the toolbox
 
+> Since milestone 6.6, carriers stay when a Storehouse is removed.
+
 A small milestone between two large ones. The buttons along the bottom are now a toolbox with icons, and buildings can be removed.
 
 | Tool | Key | How to use it |

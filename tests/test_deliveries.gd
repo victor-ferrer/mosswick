@@ -22,6 +22,7 @@ func _village() -> void:
 	storehouse = _place(Catalog.STOREHOUSE, 2)
 	farm = _place(Catalog.FARM, 7)
 	mill = _place(Catalog.MILL, 14)
+	world.add_carriers(3)
 
 
 func _lay(from: int, to: int) -> void:
@@ -82,11 +83,23 @@ func test_reasons_for_waiting() -> void:
 	check_equal(_statuses(storehouse)[0], Delivery.Status.NO_ROAD, "no road for collecting either")
 	_lay(7, 14)
 	_run(1)
-	check_equal(_statuses(mill)[0], Delivery.Status.NO_CARRIER, "the Storehouse isn't joined")
-	_lay(2, 6)
-	_run(1)
 	check_equal(_statuses(mill)[0], Delivery.Status.ON_ITS_WAY, "the oldest goes first")
 	check_equal(_statuses(mill)[9], Delivery.Status.WAITING, "the newest waits")
+
+
+func test_no_carrier_can_get_there() -> void:
+	_village()
+	_lay(2, 14)
+	world.logistics.carriers.clear()
+	_run(1)
+	check_equal(_statuses(mill)[0], Delivery.Status.NO_CARRIER, "nobody at all")
+	# A carrier in a corner, shut in by trees.
+	world.map.add_tree(Vector2i(18, 9))
+	world.map.add_tree(Vector2i(19, 8))
+	world = World.new(world.map)
+	world.logistics.add_carrier(Vector2i(19, 9))
+	_run(1)
+	check_equal(_statuses(mill)[0], Delivery.Status.NO_CARRIER, "shut in")
 
 
 func test_no_goods() -> void:
@@ -111,29 +124,75 @@ func test_collecting_when_nobody_needs_it() -> void:
 	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
 	storehouse = _place(Catalog.STOREHOUSE, 2)
 	farm = _place(Catalog.FARM, 7)
+	world.add_carriers(3)
 	_lay(2, 7)
 	_run(1200)
 	check_true(storehouse.amount_of(GRAIN) > 10, "grain is collected")
 	_check_nothing_lost("at the end")
 
 
-func test_carriers_leave_one_by_one() -> void:
-	_village()
-	_lay(2, 14)
-	_run(30)
-	var places := {}
-	for carrier in world.logistics.carriers:
-		places[carrier.position()] = true
-	check_equal(places.size(), 3, "three different places")
-
-
-func test_carriers_keep_to_the_road() -> void:
+func test_carriers_with_goods_walk_apart() -> void:
 	_village()
 	_lay(2, 14)
 	for i in 600:
 		world.tick()
+		var places := {}
+		var busy := 0
 		for carrier in world.logistics.carriers:
-			check_true(world.map.has_road(carrier.tile), "on the road")
+			# At a door they may have to queue.
+			if carrier.carrying == GRAIN and carrier.is_walking():
+				places[carrier.position()] = true
+				busy += 1
+		check_equal(places.size(), busy, "different places at tick %d" % i)
+
+
+func test_carriers_with_goods_keep_to_the_road() -> void:
+	_village()
+	_lay(2, 14)
+	var walked_on_grass := false
+	for i in 600:
+		world.tick()
+		for carrier in world.logistics.carriers:
+			if carrier.carrying != null:
+				check_true(world.map.has_road(carrier.tile), "on the road")
+			elif not world.map.has_road(carrier.tile):
+				walked_on_grass = true
+	check_true(walked_on_grass, "with empty hands they take short cuts")
+
+
+func test_goods_reach_the_mill_without_a_storehouse() -> void:
+	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
+	farm = _place(Catalog.FARM, 7)
+	mill = _place(Catalog.MILL, 14)
+	world.add_carriers(5)
+	_lay(7, 14)
+	_run(600)
+	check_true(mill.total_made > 0, "the Mill works")
+
+
+func test_idle_carriers_wait_out_of_the_way() -> void:
+	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
+	world.add_carriers(5)
+	for y in 10:
+		for x in range(8, 13):
+			if y == ROW or x == 10:
+				world.map.lay_road(Vector2i(x, y))
+	_run(100)
+	var places := {}
+	for carrier in world.logistics.carriers:
+		check_true(not carrier.is_walking(), "standing still")
+		check_true(not world.map.has_road(carrier.tile), "off the road")
+		places[carrier.tile] = true
+	check_equal(places.size(), 5, "each in their own place")
+
+
+func test_carriers_come_out_by_the_door_of_a_new_building() -> void:
+	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
+	var carrier := world.logistics.add_carrier(Vector2i(6, 4))
+	farm = _place(Catalog.FARM, 5)
+	check_equal(carrier.tile, farm.entrance(), "at the door")
+	_run(50)
+	check_true(world.map.door_at(carrier.tile) == null, "and then out of the way")
 
 
 func test_broken_road_sends_goods_to_the_storehouse() -> void:
