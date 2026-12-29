@@ -284,6 +284,9 @@ building_removed.emit(building)</code></pre>
 <pre><code>func _network_for(carrier: Carrier) -> WalkNetwork:
 	return _ground if carrier.carrying == null else _roads</code></pre>
 <p>With goods they still need a road, from door to door.</p>
+<h3>Never leave empty-handed</h3>
+<p>Whoever brings grain to the Mill now takes flour away, if there is any. It is a small rule with a large effect. With three carriers and long roads, this much flour arrived in ten minutes:</p>
+<div class="grow"><div>Before<i style="width:47%">28</i></div><div>After<i style="width:100%">60</i></div></div>
 </div><div>
 <h3>A setting in one line</h3>
 <p>The settings screen doesn't know what the settings are. It asks the class for its properties and makes a row for each one. A new setting needs this line and a name to show:</p>

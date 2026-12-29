@@ -170,6 +170,61 @@ func test_goods_reach_the_mill_without_a_storehouse() -> void:
 	check_true(mill.total_made > 0, "the Mill works")
 
 
+# Runs until the only carrier has just brought grain to the Mill.
+func _bring_grain_to_the_mill() -> Carrier:
+	var carrier := world.logistics.carriers[0]
+	while not _is_carrying_grain(carrier):
+		world.tick()
+	while _is_carrying_grain(carrier):
+		world.tick()
+	return carrier
+
+
+func test_carriers_take_something_back() -> void:
+	_village()
+	world.logistics.carriers.resize(1)
+	_lay(2, 14)
+	mill.change_amount(FLOUR, 2)
+	var carrier := _bring_grain_to_the_mill()
+	check_equal(carrier.carrying, FLOUR, "leaves with flour")
+	check_equal(carrier.delivery.to, storehouse, "for the Storehouse")
+	check_equal(mill.amount_of(FLOUR), 1, "flour left at the Mill")
+	_run(1)
+	check_equal(_statuses(storehouse).count(Delivery.Status.ON_ITS_WAY), 1, "one delivery")
+
+
+func test_nothing_to_take_back() -> void:
+	_village()
+	world.logistics.carriers.resize(1)
+	_lay(2, 14)
+	check_equal(_bring_grain_to_the_mill().carrying, null, "the Mill has made nothing yet")
+
+
+func test_flour_stays_if_it_has_nowhere_to_go() -> void:
+	_village()
+	world.logistics.carriers.resize(1)
+	_lay(7, 14)
+	mill.change_amount(FLOUR, 2)
+	check_equal(_bring_grain_to_the_mill().carrying, null, "no road to the Storehouse")
+	check_equal(mill.amount_of(FLOUR), 2, "flour at the Mill")
+
+
+func test_a_storehouse_can_give_something_back_too() -> void:
+	_village()
+	world.logistics.carriers.resize(1)
+	_lay(2, 14)
+	farm.change_amount(GRAIN, -10)
+	storehouse.change_amount(GRAIN, 3)
+	mill.change_amount(FLOUR, 1)
+	var carrier := world.logistics.carriers[0]
+	while carrier.carrying != FLOUR:
+		world.tick()
+	while carrier.carrying == FLOUR:
+		world.tick()
+	check_equal(carrier.carrying, GRAIN, "leaves with grain")
+	check_equal(carrier.delivery.to, mill, "for the Mill")
+
+
 func test_idle_carriers_wait_out_of_the_way() -> void:
 	world = World.new(GameMap.new("Village", Vector2i(20, 10)))
 	world.add_carriers(5)

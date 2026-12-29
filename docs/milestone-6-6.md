@@ -27,6 +27,25 @@ Milestone 5 had a class that knew which *roads* were joined. Carriers with empty
 return _ground if carrier.carrying == null else _roads
 ```
 
+### Never leave empty-handed
+
+*Added just after the milestone.* A carrier who brings grain to the Mill used to walk away with nothing, while flour waited inside for someone else. Now whoever brings something looks for something to take from the same building:
+
+1. The oldest request that this building can serve.
+2. If there is none, something it has made, for a Storehouse.
+
+This lets a job jump the queue, because the carrier is already at the door. We measured it over ten minutes of game time, with two Farms, a Mill and a Storehouse in a row:
+
+| Carriers | Tiles between doors | Flour before | Flour after |
+|---|---|---|---|
+| 1 | 6 | 19 | 41 |
+| 2 | 12 | 19 | 40 |
+| 3 | 12 | 28 | 60 |
+| 5 | 12 | 54 | 95 |
+| 5 | 6 | 97 | 97 |
+
+The last row shows no gain because the carriers were already fast enough. There, the Farms are the limit: an optimization only helps where the slowest part is.
+
 ## Settings
 
 Choose **Settings** on the title screen. Changes are saved at once and apply to the next game you start.
