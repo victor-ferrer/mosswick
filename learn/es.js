@@ -137,6 +137,8 @@ window.ES = {
 "The idea: one class, used twice":"La idea: una clase, usada dos veces",
 "We already had a class that knew which roads were joined. Carriers with empty hands ask the same question about open ground. Copying the code would mean fixing every bug twice, so the class now handles both, and one line picks the right one:":"Ya teníamos una clase que sabía qué caminos estaban unidos. Los porteadores con las manos vacías hacen la misma pregunta sobre el campo abierto. Copiar el código obligaría a corregir cada error dos veces, así que ahora la clase sirve para ambos casos, y una línea elige el adecuado:",
 "With goods they still need a road, from door to door.":"Con mercancía siguen necesitando un camino, de puerta a puerta.",
+"Never leave empty-handed":"Nunca te vayas con las manos vacías",
+"Whoever brings grain to the Mill now takes flour away, if there is any. It is a small rule with a large effect. With three carriers and long roads, this much flour arrived in ten minutes:":"Quien lleva grano al molino ahora se lleva harina, si la hay. Es una regla pequeña con un gran efecto. Con tres porteadores y caminos largos, esta es la harina que llegó en diez minutos:",
 "A setting in one line":"Un ajuste en una línea",
 "The settings screen doesn't know what the settings are. It asks the class for its properties and makes a row for each one. A new setting needs this line and a name to show:":"La pantalla de ajustes no sabe qué ajustes hay. Le pide a la clase sus propiedades y crea una fila para cada una. Un ajuste nuevo necesita esta línea y un nombre que mostrar:",
 "Never trust a file":"No te fíes nunca de un archivo",

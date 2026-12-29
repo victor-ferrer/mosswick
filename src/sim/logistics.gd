@@ -381,13 +381,56 @@ func _carry_on(carrier: Carrier) -> void:
 
 func _arrive(carrier: Carrier, building: Building) -> void:
 	if carrier.is_fetching():
-		building.change_amount(carrier.delivery.item, -1)
-		carrier.carrying = carrier.delivery.item
+		_pick_up(carrier, building)
 	elif carrier.carrying != null:
 		building.change_amount(carrier.carrying, 1)
 		carrier.carrying = null
 		deliveries.erase(carrier.delivery)
 		carrier.delivery = null
+		_take_something_back(carrier, building)
+
+
+func _pick_up(carrier: Carrier, building: Building) -> void:
+	building.change_amount(carrier.delivery.item, -1)
+	carrier.carrying = carrier.delivery.item
+
+
+# Whoever has just brought something leaves with something from the same
+# building, if anyone wants it. That saves walking away with empty hands.
+func _take_something_back(carrier: Carrier, building: Building) -> void:
+	var delivery := _delivery_out_of(building)
+	if delivery == null:
+		return
+	delivery.from = building
+	delivery.status = Delivery.Status.ON_ITS_WAY
+	carrier.delivery = delivery
+	_pick_up(carrier, building)
+
+
+# The oldest request that this building can serve, or else a collection of what
+# it makes. Null if there is nothing to take, or no road to take it along.
+func _delivery_out_of(building: Building) -> Delivery:
+	for delivery in deliveries:
+		if (not delivery.is_collection()
+				and delivery.status != Delivery.Status.ON_ITS_WAY
+				and _can_supply(building, delivery)
+				and _roads.are_joined(building.entrance(), delivery.to.entrance())):
+			return delivery
+	if building.type.makes == null or _unpromised(building, building.type.makes) == 0:
+		return null
+	var storehouse := _nearest_joined(building, _is_storehouse)
+	if storehouse == null:
+		return null
+	for delivery in deliveries:
+		if (delivery.collects_from == building
+				and delivery.status != Delivery.Status.ON_ITS_WAY):
+			delivery.to = storehouse
+			return delivery
+	# The item is so new that nobody has offered it yet.
+	var collection := Delivery.new(building.type.makes, storehouse)
+	collection.collects_from = building
+	deliveries.append(collection)
+	return collection
 
 
 # With nothing to do, carriers wait where they are in nobody's way.
