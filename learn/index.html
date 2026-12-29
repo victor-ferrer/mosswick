@@ -62,7 +62,7 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <p>One decision shaped everything else. The game has two halves, and the first knows nothing about the second.</p>
 <div class="split">
 <div><h3>The rules</h3><p>What is where, who is walking, how much grain is left. Plain code in <code>src/sim</code>, moved on 10 times a second.</p></div>
-<div><h3>The picture</h3><p>Tiles, sprites, camera and buttons, in <code>src/view</code> and <code>src/game</code>. It asks the rules what is going on, and draws it on every frame.</p></div>
+<div><h3>The picture</h3><p>Tiles, sprites, camera and buttons, in <code>src/view</code>, <code>src/ui</code> and <code>src/game</code>. It asks the rules what is going on, and draws it on every frame.</p></div>
 </div>
 <p>Because the rules need no screen, a computer can check them in seconds. Every milestone added tests, and all the older ones had to keep passing:</p>
 <div class="grow" id="grow"></div>
@@ -193,13 +193,14 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <p>When you can't decide where a rule belongs, ask what it needs to know. Put it in the place that already knows.</p>
 </div></div>
 <div class="oops"><h3>What went wrong</h3><p>The first preview was a plain green block. The code loaded the picture while drawing, then let go of it, and Godot frees anything nobody holds. The picture was gone before it reached the screen. Keeping it in a constant fixed it.</p></div>
-<div class="try"><h3>Try it</h3><p>Let the player remove a building. How will the drawing code know which sprite to take away? Try it before you read the last milestone. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-4.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/5">every line that changed</a>.</p></div>
+<div class="try"><h3>Try it</h3><p>Let the player remove a building. How will the drawing code know which sprite to take away? Try it before you read milestone 6.5. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-4.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/5">every line that changed</a>.</p></div>
 </div></section>
 
 <section class="band ms" id="m5"><div class="in">
 <div class="top"><div>
 <h2>Milestone 5: carriers and their tasks</h2>
 <p>Three carriers live in each Storehouse. Join the doors by road and they take grain from the Farm to the Mill. A list shows every pending delivery, and says what is wrong when one is stuck.</p>
+<p>This is how carriers worked at the time. Milestone 6.6 sets them free.</p>
 <h3>What we added</h3>
 <ul><li>Goods inside buildings and in people's hands</li><li>Requests, served oldest first</li><li>Carriers who never leave the road</li><li>The task list, where a click takes you to the place</li></ul>
 </div><img src="m5.webp" width="1280" height="720" loading="lazy" alt="Carriers in blue bringing sheaves of grain to a mill, next to a list of tasks in green, white and orange"></div>
@@ -215,6 +216,7 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 		return _nearest_storehouse(carrier)
 	return carrier.home</code></pre>
 <p>What if the road breaks on the way? The job goes back in the list, and the same few lines already know what comes next.</p>
+<p>Since milestone 6.6, carriers have no home. The last line now returns null, and a carrier with nothing to do steps off the road and waits nearby.</p>
 </div><div>
 <div class="demo"><p style="margin-top:0"><button id="job" aria-pressed="true">Has a job: yes</button> <button id="hands" aria-pressed="false">Hands full: no</button></p><p>The carrier goes to<br><output id="goes" style="font-size:24px"></output></p></div>
 <h3>Testing with chance</h3>
@@ -327,8 +329,8 @@ const setLang=l=>{lang=l;document.documentElement.lang=l;$('lang').value=l;docum
  for(const [e,a,key] of labels)e.setAttribute(a,t(key));
  redraw.forEach(f=>f())};
 // Tests per milestone
-redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71],['Settings',82]]
- .map(([n,c])=>`<div>${t(n)}<i style="width:${c/82*100}%">${c}${c===82?' '+t('tests'):''}</i></div>`).join(''));
+redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71],['Settings',86]]
+ .map(([n,c])=>`<div>${t(n)}<i style="width:${c/86*100}%">${c}${c===86?' '+t('tests'):''}</i></div>`).join(''));
 
 // Tile picking
 const pick=$('pick'),shades=['#6f9a4f','#6a944b','#749f54'];let cells='';
