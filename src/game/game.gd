@@ -7,11 +7,14 @@ const TITLE_SCREEN := "res://src/title/title_screen.tscn"
 const VILLAGER_VIEW := preload("res://src/view/villager_view.tscn")
 const CARRIER_TEXTURE := preload("res://art/carrier.png")
 
+## Read from the saved file, unless someone sets them first.
+var settings: GameSettings = null
+
 var _map: GameMap
 var _world: World
 var _villager: Villager
 var _clock := SimClock.new()
-var _carrier_views: Dictionary[Carrier, VillagerView] = {}
+var _carrier_views: Array[VillagerView] = []
 
 @onready var _cursor: TileCursor = $TileCursor
 @onready var _camera: MapCamera = $MapCamera
@@ -38,6 +41,9 @@ func _ready() -> void:
 	_villager = _world.add_villager(_world.middle_tile())
 	_set_up_picture()
 	_set_up_interface()
+	if settings == null:
+		settings = SettingsFile.load_settings()
+	_world.add_carriers(settings.carriers)
 
 
 func _set_up_picture() -> void:
@@ -47,7 +53,6 @@ func _set_up_picture() -> void:
 	($Standing/BuildingView as BuildingView).show_map(_map)
 	_villager_view.follow(_villager)
 	_world.logistics.carrier_added.connect(_add_carrier_view)
-	_world.logistics.carrier_removed.connect(_remove_carrier_view)
 	_camera.set_bounds(Grid.rect_of_area(Rect2i(Vector2i.ZERO, _map.size)))
 
 
@@ -77,7 +82,7 @@ func _process(delta: float) -> void:
 	for i in _clock.advance(delta):
 		_world.tick()
 	_villager_view.update_view(_clock.fraction())
-	for view: VillagerView in _carrier_views.values():
+	for view in _carrier_views:
 		view.update_view(_clock.fraction())
 	_path_view.update_view(_villager)
 	_point_at_mouse()
@@ -108,12 +113,7 @@ func _add_carrier_view(carrier: Carrier) -> void:
 	view.show_goods()
 	_standing.add_child(view)
 	view.follow(carrier)
-	_carrier_views[carrier] = view
-
-
-func _remove_carrier_view(carrier: Carrier) -> void:
-	_carrier_views[carrier].queue_free()
-	_carrier_views.erase(carrier)
+	_carrier_views.append(view)
 
 
 # Looks at the carrier if there is one, and otherwise at whoever is waiting.

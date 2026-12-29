@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>How Mosswick was made</title>
-<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of eight milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
+<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of nine milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -40,14 +40,14 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <header class="hero">
 <div>
 <h1>How Mosswick was made</h1>
-<p>Mosswick is an original village game that runs in the browser. This guide builds it up in eight steps, from an empty project to a village that feeds its own mill.</p>
+<p>Mosswick is an original village game that runs in the browser. This guide builds it up in nine steps, from an empty project to a village that feeds its own mill.</p>
 <p>You need to know what a function and a variable are. You don't need to know Godot.</p>
 <a class="go" href="https://victor-ferrer.github.io/mosswick/">Play the game</a><a href="https://github.com/victor-ferrer/mosswick">See the code</a>
 </div>
 <img src="hero.webp" width="730" height="500" alt="Pixel-art village: a turf-roofed storehouse and a grain farm joined by a road, with carriers in blue walking between them and a mill made from a tree stump">
 </header>
 <nav aria-label="Milestones"><div>
-<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#m7">Toolbox</a><a href="#you">Your turn</a>
+<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#m7">Toolbox</a><a href="#m8">Settings</a><a href="#you">Your turn</a>
 </div><select id="lang" aria-label="Language / Idioma"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select></nav>
 
 <style>
@@ -271,6 +271,29 @@ building_removed.emit(building)</code></pre>
 <div class="try"><h3>Try it</h3><p>Ask before removing a building that isn't empty. What should happen if it changes while the question is open? <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6-5.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/13">every line that changed</a>.</p></div>
 </div></section>
 
+<section class="band ms" id="m8"><div class="in">
+<div class="top"><div>
+<h2>Milestone 6.6: free carriers, and settings</h2>
+<p>Carriers used to live in a Storehouse. Now five of them wait in the clearing from the start, and work for the whole village. How many there are is the first setting you can change.</p>
+<h3>What we added</h3>
+<ul><li>Carriers who cross open ground with empty hands</li><li>A queue at each door, one carrier at a time</li><li>Idle carriers who step off the road</li><li>A settings screen that remembers your choice</li></ul>
+</div><img src="m6-6.webp" width="1280" height="720" loading="lazy" alt="Carriers in blue walking over the grass to a farm and carrying grain along the road to a mill, with no storehouse"></div>
+<div class="cols"><div>
+<h3>The idea: one class, used twice</h3>
+<p>We already had a class that knew which roads were joined. Carriers with empty hands ask the same question about open ground. Copying the code would mean fixing every bug twice, so the class now handles both, and one line picks the right one:</p>
+<pre><code>func _network_for(carrier: Carrier) -> WalkNetwork:
+	return _ground if carrier.carrying == null else _roads</code></pre>
+<p>With goods they still need a road, from door to door.</p>
+</div><div>
+<h3>A setting in one line</h3>
+<p>The settings screen doesn't know what the settings are. It asks the class for its properties and makes a row for each one. A new setting needs this line and a name to show:</p>
+<pre><code>@export_range(1, 20) var carriers := 5</code></pre>
+<h3>Never trust a file</h3>
+<p>Settings are saved in a file, and anyone can edit a file. The game keeps every number within its limits and ignores what it doesn't know. The tests try 900 carriers, -3 carriers and "lots" of carriers.</p>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Add a setting for how much grain a new Farm starts with. The screen will show it before it does anything. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6-6.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/14">every line that changed</a>.</p></div>
+</div></section>
+
 <style>#you{background:var(--deep);color:var(--cream)}#you a{color:#f2c665}#you pre{background:#0d1e1a}</style>
 <section class="band" id="you"><div class="in">
 <h2>Now open it yourself</h2>
@@ -301,8 +324,8 @@ const setLang=l=>{lang=l;document.documentElement.lang=l;$('lang').value=l;docum
  for(const [e,a,key] of labels)e.setAttribute(a,t(key));
  redraw.forEach(f=>f())};
 // Tests per milestone
-redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71]]
- .map(([n,c])=>`<div>${t(n)}<i style="width:${c/71*100}%">${c}${c===71?' '+t('tests'):''}</i></div>`).join(''));
+redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71],['Settings',82]]
+ .map(([n,c])=>`<div>${t(n)}<i style="width:${c/82*100}%">${c}${c===82?' '+t('tests'):''}</i></div>`).join(''));
 
 // Tile picking
 const pick=$('pick'),shades=['#6f9a4f','#6a944b','#749f54'];let cells='';

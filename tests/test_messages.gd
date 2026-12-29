@@ -17,6 +17,11 @@ func test_every_delivery_status_has_a_message() -> void:
 		check_true(Messages.DELIVERY_STATUS.has(status), Delivery.Status.find_key(status))
 
 
+func test_every_setting_has_a_name() -> void:
+	for entry in GameSettings.entries():
+		check_true(Messages.SETTINGS.has(entry.property), entry.property)
+
+
 func test_work_messages() -> void:
 	var mill := Building.new(Catalog.MILL, Vector2i.ZERO)
 	check_equal(Messages.about_work(mill), "Waiting for grain", "without grain")

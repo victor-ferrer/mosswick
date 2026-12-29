@@ -17,6 +17,7 @@ func _open_world() -> void:
 	world = World.new(GameMap.new("Village", Vector2i(30, 10)))
 	for x in range(1, 28):
 		world.map.lay_road(Vector2i(x, ROW))
+	world.add_carriers(3)
 
 
 func _run(ticks: int) -> void:
@@ -41,7 +42,6 @@ func _check_no_ghosts(when: String) -> void:
 		if delivery.status != Delivery.Status.ON_ITS_WAY and delivery.is_collection():
 			check_true(here.has(delivery.collects_from), "collects from a real building " + when)
 	for carrier in world.logistics.carriers:
-		check_true(here.has(carrier.home), "has a real home " + when)
 		if carrier.delivery != null:
 			check_true(world.logistics.deliveries.has(carrier.delivery), "real job " + when)
 
@@ -86,23 +86,18 @@ func test_a_delivery_goes_on_without_the_farm() -> void:
 	_check_no_ghosts("later")
 
 
-func test_carriers_leave_with_the_storehouse() -> void:
+func test_carriers_stay_when_the_storehouse_goes() -> void:
 	_open_world()
 	var storehouse := _place(Catalog.STOREHOUSE, 2)
 	_place(Catalog.FARM, 7)
-	_place(Catalog.MILL, 14)
-	var gone: Array[Carrier] = []
-	world.logistics.carrier_removed.connect(func(c: Carrier) -> void: gone.append(c))
+	var mill := _place(Catalog.MILL, 14)
 	_run_until_carried(GRAIN)
 	world.map.remove_building(storehouse)
-	check_equal(gone.size(), 3, "carriers that left")
-	check_true(world.logistics.carriers.is_empty(), "nobody is left")
+	check_equal(world.logistics.carriers.size(), 3, "carriers")
 	_check_no_ghosts("right away")
-	_run(50)
-	_check_no_ghosts("later")
-	_place(Catalog.STOREHOUSE, 20)
 	_run(600)
-	check_true(world.map.buildings[1].total_made > 0, "a new Storehouse takes over")
+	_check_no_ghosts("later")
+	check_true(mill.total_made > 0, "the Mill still gets its grain")
 
 
 func test_another_storehouse_collects_instead() -> void:

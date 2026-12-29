@@ -30,5 +30,3 @@ extends Resource
 @export_group("Storage")
 ## Whether it takes in what other buildings make.
 @export var is_storehouse := false
-## How many carriers live there.
-@export var carriers := 0

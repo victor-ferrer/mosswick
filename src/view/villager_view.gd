@@ -1,8 +1,8 @@
 class_name VillagerView
 extends Sprite2D
 ## Draws one villager. The image has a row for each direction (down, up, side)
-## and a column for each frame of the walk. Carriers have their own image, show
-## what they carry, and disappear while they are inside.
+## and a column for each frame of the walk. Carriers have their own image and show
+## what they carry.
 
 enum Row { DOWN, UP, SIDE }
 
@@ -29,7 +29,6 @@ func show_goods() -> void:
 func update_view(fraction: float) -> void:
 	var carrier := _villager as Carrier
 	if carrier != null:
-		visible = not carrier.is_inside()
 		_load.texture = null if carrier.carrying == null else carrier.carrying.icon
 		_hold_goods()
 	# The node sits at the feet, which is also the point y-sorting compares.

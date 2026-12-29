@@ -21,11 +21,14 @@ func check_true(condition: bool, what: String) -> void:
 	check_equal(condition, true, what)
 
 
-## Puts a scene on the screen until the test ends.
-func add_scene(path: String) -> Node:
+## Puts a scene on the screen until the test ends. "prepare" gets the scene
+## before it starts.
+func add_scene(path: String, prepare := Callable()) -> Node:
 	var scene: PackedScene = load(path)
 	var node := scene.instantiate()
 	_nodes.append(node)
+	if prepare.is_valid():
+		prepare.call(node)
 	tree.root.add_child(node)
 	return node
 

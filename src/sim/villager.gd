@@ -48,6 +48,14 @@ func follow(path: Array[Vector2i]) -> void:
 		_start_next_step()
 
 
+## Puts them somewhere else at once, standing still.
+func move_to(new_tile: Vector2i) -> void:
+	tile = new_tile
+	next_tile = new_tile
+	_path.clear()
+	_ticks_done = 0
+
+
 func tick() -> void:
 	if not is_walking():
 		return

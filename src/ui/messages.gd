@@ -15,10 +15,16 @@ const HOW_TO_DRAG := "hold the left button and drag"
 const DELIVERY_STATUS: Dictionary[Delivery.Status, String] = {
 	Delivery.Status.NO_GOODS: "Nothing to deliver",
 	Delivery.Status.NO_ROAD: "No road between the doors",
-	Delivery.Status.NO_CARRIER: "No carrier on this road",
+	Delivery.Status.NO_CARRIER: "No carrier can get there",
 	Delivery.Status.WAITING: "Waiting for a carrier",
 	Delivery.Status.ON_ITS_WAY: "On its way",
 }
+## The name of each setting in GameSettings.
+const SETTINGS: Dictionary[StringName, String] = {
+	&"carriers": "Carriers at the start",
+}
+const SETTINGS_APPLY_LATER := "Saved. It applies to the next game you start."
+const SETTINGS_NOT_SAVED := "This could not be saved. It will be lost when you leave."
 
 
 ## Why something can't be built. Empty if there is no obstacle.
@@ -52,8 +58,6 @@ static func about_removal(building: Building) -> String:
 	var lines := PackedStringArray(["Click to remove it"])
 	if not building.is_empty():
 		lines.append("What is inside will be lost")
-	if building.type.carriers > 0:
-		lines.append("Its carriers will leave")
 	return "\n".join(lines)
 
 

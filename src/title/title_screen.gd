@@ -20,6 +20,7 @@ func _ready() -> void:
 	_version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	%Play.pressed.connect(_on_play_pressed)
 	%Play.grab_focus()
+	%Settings.pressed.connect(_on_settings_pressed)
 	%Guide.pressed.connect(func() -> void: OS.shell_open(GUIDE_URL))
 	# A fixed seed gives the same forest on every visit.
 	var rng := RandomNumberGenerator.new()
@@ -48,6 +49,10 @@ func _process(delta: float) -> void:
 
 func _on_play_pressed() -> void:
 	get_tree().change_scene_to_file("res://src/game/game.tscn")
+
+
+func _on_settings_pressed() -> void:
+	get_tree().change_scene_to_file("res://src/settings/settings_screen.tscn")
 
 
 func _draw() -> void:
