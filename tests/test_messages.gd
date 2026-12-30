@@ -14,7 +14,15 @@ func test_every_obstacle_has_a_message() -> void:
 
 func test_every_delivery_status_has_a_message() -> void:
 	for status: Delivery.Status in Delivery.Status.values():
-		check_true(Messages.DELIVERY_STATUS.has(status), Delivery.Status.find_key(status))
+		if status != Delivery.Status.NO_GOODS:
+			check_true(Messages.DELIVERY_STATUS.has(status), Delivery.Status.find_key(status))
+
+
+func test_shortage_messages() -> void:
+	check_equal(Messages.about_shortage(Catalog.GRAIN, true),
+			"Used faster than it is made", "too slow")
+	check_equal(Messages.about_shortage(Catalog.GRAIN, false),
+			"Nobody makes grain", "no Farm")
 
 
 func test_every_setting_has_a_name() -> void:

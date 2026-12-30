@@ -24,6 +24,12 @@ func is_collection() -> bool:
 	return collects_from != null
 
 
+## Whether a building is asking for something that isn't anywhere yet, so that
+## there is nothing for a carrier to do.
+func is_shortage() -> bool:
+	return status == Status.NO_GOODS and not is_collection()
+
+
 ## Whether the player has to do something before this can go on.
 func is_stuck() -> bool:
 	return status < Status.WAITING

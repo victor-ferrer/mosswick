@@ -12,8 +12,9 @@ const HOW_TO_PLACE := "click where its door should open"
 const HOW_TO_REMOVE_BUILDING := "click a building"
 const HOW_TO_DRAG := "hold the left button and drag"
 
+## What the task list says about a task. NO_GOODS is not here because it is a
+## shortage: see about_shortage().
 const DELIVERY_STATUS: Dictionary[Delivery.Status, String] = {
-	Delivery.Status.NO_GOODS: "Nothing to deliver",
 	Delivery.Status.NO_ROAD: "No road between the doors",
 	Delivery.Status.NO_CARRIER: "No carrier can get there",
 	Delivery.Status.WAITING: "Waiting for a carrier",
@@ -71,6 +72,13 @@ static func about_work(building: Building) -> String:
 		Building.State.WAITING:
 			return "Waiting for %s" % building.type.uses.label.to_lower()
 	return ""
+
+
+## Why a building has to go without an item.
+static func about_shortage(item: ItemType, is_made: bool) -> String:
+	if is_made:
+		return "Used faster than it is made"
+	return "Nobody makes %s" % item.label.to_lower()
 
 
 ## The key for an action, such as "R". Empty if it has none.

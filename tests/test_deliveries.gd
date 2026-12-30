@@ -111,6 +111,17 @@ func test_no_goods() -> void:
 	check_equal(_statuses(mill).count(Delivery.Status.NO_GOODS), 10, "nobody has grain")
 
 
+func test_requests_stop_growing_when_grain_is_short() -> void:
+	_village()
+	var second := _place(Catalog.MILL, 17)
+	_lay(2, 17)
+	for i in 6000:
+		world.tick()
+		check_true(_requests(mill).size() <= Building.LIMIT, "first Mill at tick %d" % i)
+		check_true(_requests(second).size() <= Building.LIMIT, "second Mill at tick %d" % i)
+	check_true(_statuses(mill).has(Delivery.Status.NO_GOODS), "grain is short")
+
+
 func test_requests_come_before_collections() -> void:
 	_village()
 	_lay(2, 14)

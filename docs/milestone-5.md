@@ -1,6 +1,8 @@
 # Milestone 5: goods, carriers and tasks
 
 > Since milestone 6.6, carriers no longer live in a Storehouse, and `RoadNetwork` is called `WalkNetwork`. This page describes the game as it was in milestone 5.
+>
+> The task list no longer says "Nothing to deliver". Goods that don't exist yet are not tasks, so they have their own row below the tasks, such as "Mill: 9 grain short". It says whether they are used faster than they are made, or nobody makes them.
 
 Place a Storehouse, a Farm and a Mill, and join their doors with a road. Each Storehouse is home to three carriers. A Farm starts with 10 grain, and a Mill asks for 6. Point at a building to see what is inside.
 
