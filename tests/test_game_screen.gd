@@ -86,7 +86,88 @@ func _fill_task_list() -> Button:
 	return row
 
 
+# Places buildings with their doors on one row, four tiles apart.
+func _build_in_a_row(types: Array[BuildingType], with_road := true) -> void:
+	var start := _villager.tile + Vector2i(-6, 4)
+	for i in types.size():
+		var door := start + Vector2i(i * 4, 0)
+		var building := Building.new(types[i], Building.top_left_for(types[i], door))
+		check_true(_game._world.place_building(building), "placed %s" % building.label())
+	if with_road:
+		for x in (types.size() - 1) * 4 + 1:
+			_map.lay_road(start + Vector2i(x, 0))
+
+
+# The rows of the task list as it would be drawn now.
+func _task_rows() -> Array[Button]:
+	var panel: TaskPanel = _game.get_node("%TaskPanel")
+	panel._update()
+	var rows: Array[Button] = []
+	for row: Button in panel.get_node("Scroll/Rows").get_children():
+		if row.visible:
+			rows.append(row)
+	return rows
+
+
+func _task_title() -> String:
+	return (_game.get_node("%TaskPanel/Toggle") as Button).text
+
+
 # --- Tests ---
+
+func test_shortages_are_not_tasks() -> void:
+	await _open_game()
+	_build_in_a_row([Catalog.STOREHOUSE, Catalog.FARM, Catalog.MILL, Catalog.MILL])
+	var most_short := 0
+	for i in 6000:
+		_game._world.tick()
+		if i < 3000:
+			continue
+		var tasks := 0
+		var short := 0
+		for row in _task_rows():
+			if row.text.contains(" short"):
+				short += 1
+				check_true(row.text.begins_with("Mill: "), "only Mills are short: " + row.text)
+				check_true(row.text.ends_with("Used faster than it is made"), row.text)
+				check_equal(row.get_theme_color("font_color"), TaskPanel.WAITING, "colour")
+			else:
+				tasks += 1
+				check_equal(short, 0, "tasks come first")
+		most_short = maxi(most_short, short)
+		check_equal(_task_title(), "Tasks: %d (T)" % tasks, "title at tick %d" % i)
+		check_true(tasks <= 5, "a handful of tasks at tick %d" % i)
+	check_equal(most_short, 2, "one row per Mill")
+
+
+func test_the_task_list_says_when_nobody_makes_something() -> void:
+	await _open_game()
+	_build_in_a_row([Catalog.STOREHOUSE, Catalog.MILL])
+	_game._world.tick()
+	var rows := _task_rows()
+	check_equal(rows.size(), 1, "rows")
+	check_equal(rows[0].text, "Mill: 10 grain short\nNobody makes grain", "text")
+	check_equal(rows[0].get_theme_color("font_color"), TaskPanel.STUCK, "colour")
+	check_equal(_task_title(), "Tasks: 0 (T)", "title")
+
+
+func test_missing_roads_and_carriers_are_tasks() -> void:
+	await _open_game()
+	_build_in_a_row([Catalog.FARM, Catalog.MILL], false)
+	_game._world.tick()
+	var rows := _task_rows()
+	check_true(rows[0].text.contains("No road between the doors"), rows[0].text)
+	check_equal(rows[0].get_theme_color("font_color"), TaskPanel.STUCK, "no road")
+	check_equal(_task_title(), "Tasks: 10 (T)", "title without a road")
+	_game._world.logistics.carriers.clear()
+	for x in 5:
+		_map.lay_road(_villager.tile + Vector2i(x - 6, 4))
+	_game._world.tick()
+	rows = _task_rows()
+	check_true(rows[0].text.contains("No carrier can get there"), rows[0].text)
+	check_equal(rows[0].get_theme_color("font_color"), TaskPanel.STUCK, "no carrier")
+	check_equal(_task_title(), "Tasks: 10 (T)", "title without carriers")
+
 
 func test_click_sends_the_villager() -> void:
 	await _open_game()

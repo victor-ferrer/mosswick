@@ -58,6 +58,12 @@ func carrier_of(delivery: Delivery) -> Carrier:
 	return null
 
 
+## Whether any building on the map makes this item.
+func is_made(item: ItemType) -> bool:
+	return _map.buildings.any(
+			func(building: Building) -> bool: return building.type.makes == item)
+
+
 func add_carrier(tile: Vector2i) -> Carrier:
 	var carrier := Carrier.new(tile)
 	carriers.append(carrier)

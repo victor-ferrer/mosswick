@@ -2,6 +2,8 @@ class_name TaskPanel
 extends VBoxContainer
 ## Lists the pending deliveries, oldest first. Click one to see where it is.
 ## Deliveries that say exactly the same share a row, except those on their way.
+## Below them, one row per building says which goods it is short of. Those are not
+## tasks: nobody can deliver what doesn't exist yet.
 
 signal task_chosen(delivery: Delivery)
 
@@ -39,9 +41,13 @@ func _process(delta: float) -> void:
 # Rows are kept and filled again. Making new ones each time would lose a click
 # that is half done.
 func _update() -> void:
-	_group(_logistics.deliveries)
-	_toggle.text = "Tasks: %d (%s)" % [
-			_logistics.deliveries.size(), Messages.key_for(&"toggle_tasks")]
+	# A collection without goods is about to go: someone else got the item first.
+	var tasks := _logistics.deliveries.filter(func(delivery: Delivery) -> bool:
+			return delivery.status != Delivery.Status.NO_GOODS)
+	var shortages := _logistics.deliveries.filter(func(delivery: Delivery) -> bool:
+			return delivery.is_shortage())
+	_group(tasks + shortages)
+	_toggle.text = "Tasks: %d (%s)" % [tasks.size(), Messages.key_for(&"toggle_tasks")]
 	while _rows.get_child_count() < _shown.size():
 		_rows.add_child(_new_row(_rows.get_child_count()))
 	for i in _rows.get_child_count():
@@ -80,6 +86,20 @@ func _new_row(index: int) -> Button:
 
 
 func _fill(row: Button, delivery: Delivery, count: int) -> void:
+	if delivery.is_shortage():
+		_fill_shortage(row, delivery, count)
+	else:
+		_fill_task(row, delivery, count)
+
+
+func _fill_shortage(row: Button, delivery: Delivery, count: int) -> void:
+	var is_made := _logistics.is_made(delivery.item)
+	row.text = "%s: %d %s short\n%s" % [delivery.to.label(), count,
+			delivery.item.label.to_lower(), Messages.about_shortage(delivery.item, is_made)]
+	_paint(row, WAITING if is_made else STUCK)
+
+
+func _fill_task(row: Button, delivery: Delivery, count: int) -> void:
 	var route := "to %s" % delivery.to.label()
 	if delivery.from != null:
 		route = "%s to %s" % [delivery.from.label(), delivery.to.label()]
@@ -93,5 +113,9 @@ func _fill(row: Button, delivery: Delivery, count: int) -> void:
 		colour = STUCK
 	elif delivery.status == Delivery.Status.ON_ITS_WAY:
 		colour = MOVING
+	_paint(row, colour)
+
+
+func _paint(row: Button, colour: Color) -> void:
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		row.add_theme_color_override(state, colour)
