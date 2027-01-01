@@ -70,9 +70,35 @@ For a bend, each block has two distances, one to each arm. Taking the smaller on
 - A road reaches every side where it has a link, equally wide in all pictures, and no other side.
 - Carriers' feet are always on the road. A rounder bend would look nicer, but they would walk on the grass.
 
+## Part 3: water and trees that move
+
+Ripples come and go on the water, and the trees sway in the wind.
+
+### Shaders
+
+Changing thousands of pixels from GDScript in every frame would be far too slow. The graphics card can do it, because it works on many pixels at the same time. A **shader** is a small program that it runs once for each pixel, to answer one question: which colour is this one?
+
+There are two, next to the views that use them:
+
+| File | What it does |
+|---|---|
+| `water.gdshader` | Draws the ripples. They are no longer in the terrain image |
+| `trees.gdshader` | Reads each row of the tree image from a little to the side, more so near the top |
+
+A shader can't remember anything from one frame to the next, and pixels can't ask each other. All it has is its own place and the time. So "random" ripples come from a formula that looks random but always gives the same answer for the same place. That way, all the pixels of a ripple agree on where it is.
+
+### Staying chunky
+
+Smooth movement looks wrong on art made of blocks. The shaders move things by whole blocks, and the water changes 8 times per second.
+
+Trees lean at most one block. More would reach the next picture in the image, so a test checks that every tree has that much room.
+
+The rules know nothing about any of this. A tree that sways still blocks the same tile.
+
 ## Exercise (optional)
 
 1. In `tools/make_terrain_art.gd`, change the wobble in `_height()` from `0.03` to `0.1`. Run the script and then the game.
 2. Now try `0.2`, and run the tests. Which one fails, and what would the player notice?
 3. Change `SHORE` to make the river banks wider.
 4. In `tools/make_road_art.gd`, set `FILLET` to `1.0`, and then to `20.0`. Which corners change, and which test complains?
+5. In `src/view/trees.gdshader`, make a storm: try `TIME * 5.0` and a stronger lean. Why doesn't a larger `REACH` work without changing the tree image?

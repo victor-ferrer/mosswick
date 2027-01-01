@@ -95,3 +95,27 @@ func test_every_part_of_the_map_is_drawn() -> void:
 				bare += 1
 	view.free()
 	check_equal(bare, 0, "cells with a hole")
+
+
+# The trees' shader reads up to one block to the side. Without this margin, a
+# swaying tree would show a strip of the next picture.
+func test_tree_pictures_leave_room_to_sway() -> void:
+	var image := Image.new()
+	image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/trees.png"))
+	@warning_ignore("integer_division")
+	var width := image.get_width() / TreeView.VARIANTS
+	for variant in TreeView.VARIANTS:
+		var used := image.get_region(
+				Rect2i(variant * width, 0, width, image.get_height())).get_used_rect()
+		check_true(used.position.x >= 2 and used.end.x <= width - 2, "tree %d" % variant)
+
+
+func test_only_the_water_moves() -> void:
+	var view := TerrainView.new()
+	view.tile_set = load("res://art/terrain.tres")
+	view.water = ShaderMaterial.new()
+	view.show_map(GameMap.new("Meadow", Vector2i(2, 2)))
+	for layer in view.get_child_count():
+		var has_ripples: bool = (view.get_child(layer) as TileMapLayer).material != null
+		check_equal(has_ripples, layer == Catalog.WATER.layer, "ripples on layer %d" % layer)
+	view.free()

@@ -20,6 +20,8 @@ const CORNERS: Dictionary[int, Vector2i] = {
 const ALL_CORNERS := 15
 
 @export var tile_set: TileSet
+## Draws the ripples on the lowest layer.
+@export var water: ShaderMaterial
 
 # The lowest first.
 var _layers: Array[TileMapLayer] = []
@@ -55,6 +57,7 @@ func _make_layers() -> void:
 		layer.position = -Vector2(Grid.TILE_SIZE) / 2
 		add_child(layer)
 		_layers.append(layer)
+	_layers[Catalog.WATER.layer].material = water
 
 
 func _draw_cell(map: GameMap, cell: Vector2i) -> void:
