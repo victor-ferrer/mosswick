@@ -7,5 +7,6 @@ extends Resource
 @export var label := ""
 @export var is_walkable := true
 @export var is_buildable := true
-## Its row in art/terrain.png, counted from 0.
-@export var image_row := 0
+## Its place when drawn, counted from 0. Higher ones cover the edges of lower
+## ones. The pictures in art/terrain.png are in the same order.
+@export var layer := 0

@@ -6,4 +6,4 @@
 script = ExtResource("1_3o568")
 id = "dirt"
 label = "Dirt"
-image_row = 2
+layer = 1

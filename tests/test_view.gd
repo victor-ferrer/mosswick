@@ -24,11 +24,74 @@ func test_camera_stays_on_the_map() -> void:
 	check_equal(wide, Vector2(500, 100), "wide view")
 
 
+func test_terrain_layers_have_no_gaps() -> void:
+	var layers: Array[int] = []
+	for type in Catalog.TERRAINS:
+		layers.append(type.layer)
+	layers.sort()
+	check_equal(layers, Array(range(Catalog.TERRAINS.size()), TYPE_INT, &"", null), "layers")
+
+
 func test_tile_image_covers_every_terrain() -> void:
 	var tiles: TileSet = load("res://art/terrain.tres")
 	check_equal(tiles.tile_size, Grid.TILE_SIZE, "tile size")
 	var source: TileSetAtlasSource = tiles.get_source(0)
 	for type in Catalog.TERRAINS:
 		for variant in TerrainView.VARIANTS:
-			var is_there := source.has_tile(Vector2i(variant, type.image_row))
-			check_true(is_there, "tile %d of %s" % [variant, type.id])
+			for corners in range(1, TerrainView.ALL_CORNERS + 1):
+				# Nothing is lower than layer 0, so it always fills the whole cell.
+				if type.layer == 0 and corners != TerrainView.ALL_CORNERS:
+					continue
+				var row := type.layer * TerrainView.VARIANTS + variant
+				check_true(source.has_tile(Vector2i(corners, row)),
+						"corners %d, variant %d of %s" % [corners, variant, type.id])
+
+
+func test_corners_count_the_tiles_around_a_cell() -> void:
+	var map := GameMap.new("Test", Vector2i(3, 3))
+	map.set_terrain(Vector2i(1, 1), Catalog.ROCK)
+	var rock := Catalog.ROCK.layer
+	check_equal(TerrainView.corners_of(map, Vector2i(1, 1), rock), 8, "rock at the bottom right")
+	check_equal(TerrainView.corners_of(map, Vector2i(2, 1), rock), 4, "rock at the bottom left")
+	check_equal(TerrainView.corners_of(map, Vector2i(1, 2), rock), 2, "rock at the top right")
+	check_equal(TerrainView.corners_of(map, Vector2i(2, 2), rock), 1, "rock at the top left")
+	check_equal(TerrainView.corners_of(map, Vector2i(0, 0), rock), 0, "no rock near")
+	var grass := Catalog.GRASS.layer
+	check_equal(TerrainView.corners_of(map, Vector2i(1, 1), grass), 15, "grass goes on below rock")
+	check_equal(TerrainView.corners_of(map, Vector2i(3, 3), grass), 15, "past the far edge")
+
+
+# However much a border curves, the middle of a tile must show what the rules say.
+# That point is a corner of the picture, and "corners" says what belongs there.
+func test_middle_of_a_tile_shows_its_own_terrain() -> void:
+	var image := Image.new()
+	image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/terrain.png"))
+	var size := Grid.TILE_SIZE
+	check_equal(image.get_size(), Vector2i(size.x * 16, size.y * 4 * Catalog.TERRAINS.size()),
+			"image size")
+	var wrong: Array[String] = []
+	for row in range(TerrainView.VARIANTS, image.get_height() / size.y):
+		for corners in range(1, TerrainView.ALL_CORNERS + 1):
+			for corner in TerrainView.CORNERS:
+				# (-1, -1) is the top left of the picture, (0, 0) the bottom right.
+				var inside := (TerrainView.CORNERS[corner] + Vector2i.ONE) * (size - Vector2i.ONE)
+				var is_filled := image.get_pixelv(Vector2i(corners, row) * size + inside).a == 1.0
+				if is_filled != (corners & corner != 0):
+					wrong.append("row %d, corners %d, corner %d" % [row, corners, corner])
+	check_equal(wrong, [] as Array[String], "pictures with a wrong corner")
+
+
+func test_every_part_of_the_map_is_drawn() -> void:
+	var map := MapLoader.load_file("res://maps/first_clearing.json").map
+	var view := TerrainView.new()
+	view.tile_set = load("res://art/terrain.tres")
+	view.show_map(map)
+	var bare := 0
+	for y in map.size.y + 1:
+		for x in map.size.x + 1:
+			var is_full := view.get_children().any(func(layer: TileMapLayer) -> bool:
+				return layer.get_cell_atlas_coords(Vector2i(x, y)).x == TerrainView.ALL_CORNERS)
+			if not is_full:
+				bare += 1
+	view.free()
+	check_equal(bare, 0, "cells with a hole")

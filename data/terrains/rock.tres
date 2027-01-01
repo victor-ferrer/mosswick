@@ -8,4 +8,4 @@ id = "rock"
 label = "Rock"
 is_walkable = false
 is_buildable = false
-image_row = 4
+layer = 4

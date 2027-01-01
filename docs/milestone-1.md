@@ -38,7 +38,7 @@ The grid is made of plain squares, drawn 64 wide and 48 high. Squashing them mak
 ## Changing the map or the art
 
 - Edit the letters in `maps/first_clearing.json`. If something is wrong, the game tells you the row and column.
-- Paint over `art/terrain.png`. Each row is a terrain and each column is a variant of it.
+- Paint over `art/terrain.png`. Milestone 6.7 explains how its pictures are arranged.
 
 The `objects` list is empty for now. Trees arrive in milestone 2, once there is something to draw them with.
 
@@ -47,6 +47,6 @@ The `objects` list is empty for now. Trees arrive in milestone 2, once there is 
 Add a sixth terrain, `marsh`, where you can walk but not build.
 
 1. Copy `data/terrains/dirt.tres` in Godot, change it in the Inspector, and add it to `Catalog`.
-2. Run the tests. One fails: read what it asks for.
-3. Add colours and a drawing to `tools/make_terrain_art.gd` and run it, then add the new row of tiles to `art/terrain.tres`.
+2. Give it a `layer` of its own, and move the ones above it up by one. Run the tests. Some fail: read what they ask for.
+3. Add colours and a drawing to `tools/make_terrain_art.gd` and run it, then add the new rows of tiles to `art/terrain.tres` (in Godot's TileSet editor, "Create Tiles in Non-Transparent Texture Regions" does it at once).
 4. Give it a letter in the map's legend and put some by the lake.
