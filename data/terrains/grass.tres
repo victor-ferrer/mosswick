@@ -6,3 +6,4 @@
 script = ExtResource("1_bvu06")
 id = "grass"
 label = "Grass"
+layer = 2

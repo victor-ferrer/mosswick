@@ -6,4 +6,4 @@
 script = ExtResource("1_netcq")
 id = "forest_floor"
 label = "Forest floor"
-image_row = 1
+layer = 3

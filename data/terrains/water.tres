@@ -8,4 +8,3 @@ id = "water"
 label = "Water"
 is_walkable = false
 is_buildable = false
-image_row = 3
