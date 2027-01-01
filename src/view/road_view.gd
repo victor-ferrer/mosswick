@@ -1,9 +1,10 @@
 class_name RoadView
 extends TileMapLayer
-## Draws the roads. The tile image is a 4x4 block holding all 16 combinations
-## of links, so the links of a road say directly which picture to use.
+## Draws the roads. The tile image has a column for each of the 16 combinations
+## of links, so the links of a road say directly which picture to use. Each row
+## is a variant.
 
-const COLUMNS := 4
+const VARIANTS := 4
 
 var _map: GameMap
 
@@ -29,8 +30,8 @@ func _redraw_entrance(building: Building) -> void:
 
 func _redraw(tile: Vector2i) -> void:
 	if _map.has_road(tile):
-		var links := _map.road_links(tile)
-		@warning_ignore("integer_division")
-		set_cell(tile, 0, Vector2i(links % COLUMNS, links / COLUMNS))
+		# The variant depends only on the tile, so it never changes.
+		var variant := posmod(hash(tile), VARIANTS)
+		set_cell(tile, 0, Vector2i(_map.road_links(tile), variant))
 	else:
 		erase_cell(tile)

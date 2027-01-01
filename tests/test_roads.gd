@@ -74,7 +74,54 @@ func test_line_has_no_gaps() -> void:
 func test_road_and_tree_images_are_complete() -> void:
 	var roads: TileSetAtlasSource = load("res://art/roads.tres").get_source(0)
 	for links in 16:
-		check_true(roads.has_tile(Vector2i(links % 4, links / 4)), "road picture %d" % links)
+		for variant in RoadView.VARIANTS:
+			check_true(roads.has_tile(Vector2i(links, variant)),
+					"road picture %d, variant %d" % [links, variant])
 	var trees: TileSetAtlasSource = load("res://art/trees.tres").get_source(0)
 	for variant in 4:
 		check_true(trees.has_tile(Vector2i(variant, 0)), "tree picture %d" % variant)
+
+
+# A road must reach the sides where it has a link, always equally wide, and no
+# other side.
+func test_road_pictures_join() -> void:
+	var size := Grid.TILE_SIZE
+	var wrong: Array[String] = []
+	for side in GameMap.SIDES:
+		var narrowest := 999
+		var widest := 0
+		for links in 16:
+			for variant in RoadView.VARIANTS:
+				var picture := _road_picture(links, variant)
+				var width := 0
+				var is_upright := GameMap.SIDES[side].x == 0
+				for i in size.x if is_upright else size.y:
+					var far := size - Vector2i.ONE
+					var at := Vector2i(i, 0 if side == 1 else far.y)
+					if not is_upright:
+						at = Vector2i(far.x if side == 2 else 0, i)
+					if picture.get_pixelv(at).a == 1.0:
+						width += 1
+				if links & side:
+					narrowest = mini(narrowest, width)
+					widest = maxi(widest, width)
+				elif width > 0:
+					wrong.append("links %d, variant %d, side %d" % [links, variant, side])
+		check_true(narrowest > 0, "side %d is reached" % side)
+		check_true(widest - narrowest <= 2, "side %d: %d to %d wide" % [side, narrowest, widest])
+	check_equal(wrong, [] as Array[String], "roads that reach a side without a link")
+
+
+# Walkers stand a little below the middle of their tile. See VillagerView.
+func test_feet_are_on_the_road() -> void:
+	var feet := Vector2i(Vector2(Grid.TILE_SIZE) * Vector2(0.5, 0.75))
+	for links in 16:
+		for variant in RoadView.VARIANTS:
+			check_equal(_road_picture(links, variant).get_pixelv(feet).a, 1.0,
+					"links %d, variant %d" % [links, variant])
+
+
+func _road_picture(links: int, variant: int) -> Image:
+	var image := Image.new()
+	image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/roads.png"))
+	return image.get_region(Rect2i(Vector2i(links, variant) * Grid.TILE_SIZE, Grid.TILE_SIZE))
