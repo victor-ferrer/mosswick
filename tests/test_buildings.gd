@@ -86,3 +86,15 @@ func test_images_fit_the_ground() -> void:
 	for type in Catalog.BUILDINGS:
 		var expected: Vector2i = (type.size + Vector2i(0, 1)) * Grid.TILE_SIZE
 		check_equal(Vector2i(type.picture.get_size()), expected, type.label)
+
+
+# The drawing code relies on these sizes, and carriers go in where the door is.
+func test_building_pictures_fit_their_ground() -> void:
+	for type in Catalog.BUILDINGS:
+		var size := Vector2i(type.size.x, type.size.y + 1) * Grid.TILE_SIZE
+		check_equal(Vector2i(type.picture.get_size()), size, "size of %s" % type.label)
+		var image := Image.new()
+		image.load_png_from_buffer(FileAccess.get_file_as_bytes(type.picture.resource_path))
+		@warning_ignore("integer_division")
+		var door := Vector2i(type.door * Grid.TILE_SIZE.x + Grid.TILE_SIZE.x / 2, size.y - 6)
+		check_equal(image.get_pixelv(door).a, 1.0, "door of %s reaches the ground" % type.label)
