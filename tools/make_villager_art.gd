@@ -8,22 +8,29 @@ extends SceneTree
 const CELL := Vector2i(16, 24) # In blocks.
 const PIXEL := 2
 
-# Cloak, shaded cloak and hood.
+# Cloak, shaded cloak, lit cloak and hood.
 const CLOTHES := {
-	"villager": [Color("a4502f"), Color("7f3b25"), Color("c26a3c")],
-	"carrier": [Color("3d6a78"), Color("2b4c5a"), Color("5891a0")],
+	"villager": [Color("a4502f"), Color("7a3522"), Color("bf6a41"), Color("c97443")],
+	"carrier": [Color("3d6a78"), Color("284652"), Color("538694"), Color("6299a8")],
 }
 const LEAF := Color("9cc26a")
+const LEAF_DARK := Color("4f7a38")
 const FACE := Color("e6b98d")
+const FACE_SHADE := Color("c4906a")
 const EYES := Color("33241c")
+const HAIR := Color("6b432a")
+const SKIN := Color("dca97e")
 const BOOTS := Color("40302a")
+const BELT := Color("4a3324")
 const SATCHEL := Color("d9bd7c")
+const SATCHEL_DARK := Color("a98b50")
 const SHADOW := Color(0.08, 0.13, 0.1, 0.35)
 
 var _image := Image.create(CELL.x * PIXEL * 4, CELL.y * PIXEL * 3, false, Image.FORMAT_RGBA8)
 var _origin := Vector2i.ZERO
 var _cloak: Color
 var _cloak_shade: Color
+var _cloak_light: Color
 var _hood: Color
 
 
@@ -31,7 +38,8 @@ func _initialize() -> void:
 	for who: String in CLOTHES:
 		_cloak = CLOTHES[who][0]
 		_cloak_shade = CLOTHES[who][1]
-		_hood = CLOTHES[who][2]
+		_cloak_light = CLOTHES[who][2]
+		_hood = CLOTHES[who][3]
 		_image.fill(Color.TRANSPARENT)
 		for row in 3:
 			for column in 4:
@@ -42,44 +50,104 @@ func _initialize() -> void:
 
 
 func _draw_villager(row: int, column: int) -> void:
-	# Frames 1 and 3 are strides: the body rises and one boot lifts.
-	var stride := column % 2 == 1
-	var left_up := 1 if column == 1 else 0
-	var right_up := 1 if column == 3 else 0
-	var top := 3 if stride else 4
+	# Frames 1 and 3 are strides: the body rises and one boot lifts. The arms
+	# swing against the legs.
+	var swing: int = [0, 1, 0, -1][column]
+	var top := 4 - absi(swing)
 	_box(3, 22, 10, 2, SHADOW)
-	if row == 2:
-		var reach := 2 if stride else 0
-		_box(6 - reach, 21 - right_up, 3, 2, BOOTS)
-		_box(8 + reach, 21 - left_up, 3, 2, BOOTS)
-	else:
-		_box(5, 21 - left_up, 2, 2, BOOTS)
-		_box(9, 21 - right_up, 2, 2, BOOTS)
-	# Cloak, wider towards the ground
-	_box(5, top + 8, 6, 4, _cloak)
-	_box(4, top + 11, 8, 6, _cloak)
-	_box(4, top + 15, 8, 2, _cloak_shade)
-	# Hood
-	_box(5, top, 6, 1, _hood)
-	_box(4, top + 1, 8, 7, _hood)
-	_box(4, top + 7, 8, 1, _cloak_shade)
+	_boots(row, swing)
+	_cloak_body(top)
+	_hood_back(top)
 	match row:
 		0:
-			_box(5, top + 3, 6, 4, FACE)
-			_box(6, top + 4, 1, 1, EYES)
-			_box(9, top + 4, 1, 1, EYES)
-			_box(9, top + 11, 3, 3, SATCHEL)
+			_front(top, swing)
 		1:
-			_box(5, top + 10, 5, 4, SATCHEL)
-			_box(5, top + 11, 5, 1, _cloak_shade)
+			_back(top, swing)
 		2:
-			_box(9, top + 3, 3, 4, FACE)
-			_box(10, top + 4, 1, 1, EYES)
-			_box(3, top + 10, 3, 4, SATCHEL)
+			_side(top, swing)
 	# A sprig of leaves on the hood
-	_box(7, top - 2, 1, 2, LEAF)
+	_box(7, top - 2, 1, 2, LEAF_DARK)
 	_box(8, top - 3, 2, 1, LEAF)
 	_box(5, top - 2, 2, 1, LEAF)
+
+
+func _boots(row: int, swing: int) -> void:
+	if row == 2:
+		_box(6 - absi(swing) * 2, 21 - (1 if swing < 0 else 0), 3, 2, BOOTS)
+		_box(8 + absi(swing) * 2, 21 - (1 if swing > 0 else 0), 3, 2, BOOTS)
+	else:
+		_box(5, 21 - maxi(swing, 0), 2, 2, BOOTS)
+		_box(9, 21 - maxi(-swing, 0), 2, 2, BOOTS)
+
+
+# Wider towards the ground, lit on the left and shaded on the right.
+func _cloak_body(top: int) -> void:
+	_box(5, top + 8, 6, 4, _cloak)
+	_box(4, top + 11, 8, 6, _cloak)
+	_box(4, top + 11, 1, 5, _cloak_light)
+	_box(5, top + 8, 1, 3, _cloak_light)
+	_box(10, top + 8, 1, 3, _cloak_shade)
+	_box(11, top + 11, 1, 6, _cloak_shade)
+	# Folds and hem
+	_box(6, top + 14, 1, 3, _cloak_shade)
+	_box(9, top + 14, 1, 3, _cloak_shade)
+	_box(4, top + 16, 8, 1, _cloak_shade)
+	_box(4, top + 12, 8, 1, BELT)
+
+
+func _hood_back(top: int) -> void:
+	_box(5, top, 6, 1, _hood)
+	_box(4, top + 1, 8, 7, _hood)
+	_box(5, top, 3, 1, _hood.lightened(0.2))
+	_box(4, top + 1, 1, 4, _hood.lightened(0.2))
+	_box(11, top + 1, 1, 7, _cloak_shade)
+	_box(4, top + 7, 8, 1, _cloak_shade)
+
+
+func _front(top: int, swing: int) -> void:
+	_box(5, top + 2, 6, 5, FACE)
+	_box(5, top + 2, 6, 1, HAIR)
+	_box(10, top + 3, 1, 4, FACE_SHADE)
+	_box(6, top + 4, 1, 1, EYES)
+	_box(9, top + 4, 1, 1, EYES)
+	_box(7, top + 5, 2, 1, FACE_SHADE)
+	# The buckle, and the satchel on its strap
+	_box(7, top + 12, 2, 1, SATCHEL)
+	_box(6, top + 9, 1, 1, SATCHEL_DARK)
+	_box(8, top + 10, 1, 1, SATCHEL_DARK)
+	_satchel(9, top + 12, 3)
+	_arm(3, top + 9 - swing)
+	_arm(12, top + 9 + swing)
+
+
+func _back(top: int, swing: int) -> void:
+	_box(7, top + 1, 2, 6, _hood.darkened(0.1))
+	_satchel(5, top + 9, 5)
+	_arm(3, top + 9 + swing)
+	_arm(12, top + 9 - swing)
+
+
+func _side(top: int, swing: int) -> void:
+	_box(8, top + 2, 4, 5, FACE)
+	_box(8, top + 2, 4, 1, HAIR)
+	_box(12, top + 4, 1, 1, FACE)
+	_box(8, top + 3, 1, 4, FACE_SHADE)
+	_box(10, top + 4, 1, 1, EYES)
+	_satchel(3, top + 10, 3)
+	# One arm is enough from the side. It swings forwards and back.
+	_box(7 + swing, top + 9, 2, 4, _cloak_shade)
+	_box(7 + swing * 2, top + 13, 2, 1, SKIN)
+
+
+func _arm(x: int, y: int) -> void:
+	_box(x, y, 1, 4, _cloak_light if x < 8 else _cloak_shade)
+	_box(x, y + 4, 1, 1, SKIN)
+
+
+func _satchel(x: int, y: int, width: int) -> void:
+	_box(x, y, width, 4, SATCHEL)
+	_box(x, y + 1, width, 1, SATCHEL_DARK)
+	_box(x, y + 3, width, 1, SATCHEL_DARK)
 
 
 func _box(x: int, y: int, width: int, height: int, colour: Color) -> void:

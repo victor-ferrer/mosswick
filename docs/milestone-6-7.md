@@ -113,6 +113,24 @@ All the pictures are lit from the upper left, so shadows fall to the lower right
 
 The order of the nodes in `game.tscn` is the order of drawing: land, details, roads, shadows, and then everything that stands.
 
+## Part 5: buildings and villagers
+
+The three buildings and the villagers have been redrawn with more detail. Their sizes and doors are the same, so nothing else had to change. That is what "one replaceable image" in the plan was for.
+
+### Where the detail comes from
+
+Most of it is not more things, but more **light**:
+
+- Everything is brighter on the upper left and darker on the lower right. A flat oval looks round as soon as it has four shades, and that is all `_ball()` does.
+- Walls are darker just below the roof. Without that line of shade, a roof seems to float.
+- A little randomness where one shade meets the next hides the line between them. This is called **dithering**.
+
+After that come the small things that tell you who lives there: barrels, sacks, a lantern, window boxes and a scarecrow.
+
+### Walking
+
+A villager still has only four frames. The arms now swing against the legs, and the body rises a little with each stride. Two moving parts that disagree look far more alive than one.
+
 ## Exercise (optional)
 
 1. In `tools/make_terrain_art.gd`, change the wobble in `_height()` from `0.03` to `0.1`. Run the script and then the game.
@@ -121,3 +139,4 @@ The order of the nodes in `game.tscn` is the order of drawing: land, details, ro
 4. In `tools/make_road_art.gd`, set `FILLET` to `1.0`, and then to `20.0`. Which corners change, and which test complains?
 5. In `src/view/trees.gdshader`, make a storm: try `TIME * 5.0` and a stronger lean. Why doesn't a larger `REACH` work without changing the tree image?
 6. Add a sixth detail, such as tree stumps in the forest. Draw it in `tools/make_detail_art.gd` first, and let the tests tell you what is missing.
+7. Give the Farm a second scarecrow in `tools/make_building_art.gd`, or dress the carriers in another colour in `tools/make_villager_art.gd`.
