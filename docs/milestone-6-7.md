@@ -48,8 +48,31 @@ Along one side of a picture, the height depends only on the two corners at its e
 
 You still build on square tiles. However much a border curves, the middle of each tile must show its real terrain. A test checks that for every picture.
 
+## Part 2: worn roads
+
+Roads were made of rectangles. Now they have round ends, curved bends and edges that crumble into loose soil. There are four variants of each shape, so a long road doesn't repeat itself.
+
+### Distance instead of rectangles
+
+`make_road_art.gd` asks one question for every block of a picture: how far is this from the middle of the road? The answer picks the colour:
+
+```
+worn middle | surface | rim | loose soil | nothing
+0          3.5       7.6   9.2         10.8
+```
+
+Round ends come for free, because all the points at the same distance from a line's end form a circle. This is called a **distance field**.
+
+For a bend, each block has two distances, one to each arm. Taking the smaller one gives a sharp corner on the inside. `_join()` takes a little off where the two are nearly the same, and the corner becomes a curve.
+
+### What the tests check
+
+- A road reaches every side where it has a link, equally wide in all pictures, and no other side.
+- Carriers' feet are always on the road. A rounder bend would look nicer, but they would walk on the grass.
+
 ## Exercise (optional)
 
 1. In `tools/make_terrain_art.gd`, change the wobble in `_height()` from `0.03` to `0.1`. Run the script and then the game.
 2. Now try `0.2`, and run the tests. Which one fails, and what would the player notice?
 3. Change `SHORE` to make the river banks wider.
+4. In `tools/make_road_art.gd`, set `FILLET` to `1.0`, and then to `20.0`. Which corners change, and which test complains?
