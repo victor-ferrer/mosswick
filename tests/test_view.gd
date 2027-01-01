@@ -119,3 +119,56 @@ func test_only_the_water_moves() -> void:
 		var has_ripples: bool = (view.get_child(layer) as TileMapLayer).material != null
 		check_equal(has_ripples, layer == Catalog.WATER.layer, "ripples on layer %d" % layer)
 	view.free()
+
+
+func test_detail_pictures_are_complete() -> void:
+	var source: TileSetAtlasSource = load("res://art/details.tres").get_source(0)
+	for kind: DetailView.Kind in DetailView.CHANCES:
+		for variant in DetailView.VARIANTS:
+			check_true(source.has_tile(Vector2i(variant, kind)), "%d, variant %d" % [kind, variant])
+
+
+func test_details_make_way_and_come_back() -> void:
+	var map := GameMap.new("Meadow", Vector2i(20, 20))
+	var view := DetailView.new()
+	view.tile_set = load("res://art/details.tres")
+	view.show_map(map)
+	var before := view.get_used_cells()
+	check_true(before.size() > 20, "flowers in the meadow")
+	var flowers: Vector2i = before[0]
+	map.lay_road(flowers)
+	check_equal(view.get_cell_source_id(flowers), -1, "under a road")
+	map.remove_road(flowers)
+	var farm := Building.new(Catalog.FARM, Vector2i(8, 8))
+	check_true(map.place_building(farm), "farm placed")
+	for tile in Building.tiles_in(farm.area()):
+		check_equal(view.get_cell_source_id(tile), -1, "under the farm at %s" % tile)
+	map.remove_building(farm)
+	var after := view.get_used_cells()
+	before.sort()
+	after.sort()
+	check_equal(after, before, "the same flowers as before")
+	view.free()
+
+
+func test_first_map_has_every_kind_of_detail() -> void:
+	var map := MapLoader.load_file("res://maps/first_clearing.json").map
+	var found: Dictionary[DetailView.Kind, bool] = {}
+	for y in map.size.y:
+		for x in map.size.x:
+			found[DetailView.detail_at(map, Vector2i(x, y))] = true
+	for kind: DetailView.Kind in DetailView.CHANCES:
+		check_true(found.has(kind), "kind %d" % kind)
+
+
+func test_shadows_fall_away_from_the_light() -> void:
+	for type in Catalog.BUILDINGS:
+		var building := Building.new(type, Vector2i(3, 3))
+		var ground := Grid.rect_of_area(building.area())
+		var shape := ShadowView.shape_of(building)
+		var right := 0.0
+		for point in shape:
+			check_true(point.x >= ground.position.x, "%s: nothing on the lit side" % type.label)
+			right = maxf(right, point.x)
+		var expected := ground.position.x + type.footing.y + type.height * ShadowView.SLANT.x
+		check_true(absf(right - expected) < 0.01, "%s: how far it reaches" % type.label)

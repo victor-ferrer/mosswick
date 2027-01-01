@@ -5,6 +5,11 @@ extends Resource
 
 @export var label := ""
 @export var picture: Texture2D
+## How tall it looks, in pixels. Taller buildings have longer shadows.
+@export var height := 0
+## Where its walls begin and end along the bottom of the picture, in pixels from
+## the left. The shadow starts there.
+@export var footing := Vector2i.ZERO
 ## For the toolbox, 40x40 pixels.
 @export var icon: Texture2D
 ## The input action that picks it, from the Input Map in the project settings.

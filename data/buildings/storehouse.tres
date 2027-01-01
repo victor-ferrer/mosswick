@@ -9,6 +9,8 @@
 script = ExtResource("2_fmeq2")
 label = "Storehouse"
 picture = ExtResource("1_sq6mp")
+height = 70
+footing = Vector2i(12, 182)
 icon = ExtResource("icon")
 action = &"place_storehouse"
 size = Vector2i(3, 2)
