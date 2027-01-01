@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>How Mosswick was made</title>
-<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of nine milestones shows what was added, the main idea, real code and an exercise, with four small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
+<meta name="claude:search" content="A step-by-step guide to building Mosswick, an original village economy game in Godot. Each of ten milestones shows what was added, the main idea, real code and an exercise, with five small demos to try. Deep forest green and cream, with game screenshots. In English and Spanish, with a language selector. Also a game development tutorial.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -40,14 +40,14 @@ nav a{flex:none;color:#1b0d05;font-weight:700;text-decoration:none;padding:12px 
 <header class="hero">
 <div>
 <h1>How Mosswick was made</h1>
-<p>Mosswick is an original village game that runs in the browser. This guide builds it up in nine steps, from an empty project to a village that feeds its own mill.</p>
+<p>Mosswick is an original village game that runs in the browser. This guide builds it up in ten steps, from an empty project to a village that feeds its own mill.</p>
 <p>You need to know what a function and a variable are. You don't need to know Godot.</p>
 <a class="go" href="https://victor-ferrer.github.io/mosswick/">Play the game</a><a href="https://github.com/victor-ferrer/mosswick">See the code</a>
 </div>
 <img src="hero.webp" width="730" height="500" alt="Pixel-art village: a turf-roofed storehouse and a grain farm joined by a road, with carriers in blue walking between them and a mill made from a tree stump">
 </header>
 <nav aria-label="Milestones"><div>
-<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#m7">Toolbox</a><a href="#m8">Settings</a><a href="#you">Your turn</a>
+<a href="#idea">The big idea</a><a href="#m0">Publishing</a><a href="#m1">Map</a><a href="#m2">Roads</a><a href="#m3">Walkers</a><a href="#m4">Buildings</a><a href="#m5">Carriers</a><a href="#m6">Production</a><a href="#m7">Toolbox</a><a href="#m8">Settings</a><a href="#m9">Graphics</a><a href="#you">Your turn</a>
 </div><select id="lang" aria-label="Language / Idioma"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select></nav>
 
 <style>
@@ -299,6 +299,31 @@ building_removed.emit(building)</code></pre>
 <div class="try"><h3>Try it</h3><p>Add a setting for how much grain a new Farm starts with. The screen will show it before it does anything. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6-6.md">Steps and more detail</a>, or <a href="https://github.com/victor-ferrer/mosswick/pull/14">every line that changed</a>.</p></div>
 </div></section>
 
+<style>#land{position:relative;width:100%;aspect-ratio:320/192;background:#a3835a;overflow:hidden}#land i{position:absolute;width:20%;height:25%;background:url(grass.png) 0 0/1600% 100%;image-rendering:pixelated;pointer-events:none;display:grid;place-items:center;font:700 15px "Nunito Sans",sans-serif;color:#10200f}#land button{position:absolute;width:20%;height:25%;min-height:0;padding:0;background:none;border:1px dashed #17302b66}#land button:focus-visible{outline:3px solid #ffe9a8;outline-offset:-3px}</style>
+<section class="band ms" id="m9"><div class="in">
+<div class="top"><div>
+<h2>Milestone 6.7: better graphics</h2>
+<p>The rules stayed exactly the same, and the game looks like a different one. We did it in five small steps, one pull request each.</p>
+<h3>What we added</h3>
+<ul><li>Soft borders between terrains</li><li>Roads with curved bends and worn edges</li><li>Water that ripples and trees that sway</li><li>Flowers, reeds and the shadows of buildings</li><li>Buildings and villagers with light and shade</li></ul>
+</div><img src="m6-7.webp" width="1280" height="720" loading="lazy" alt="The village with curved borders, a river with a bank, flowers, worn roads, and a storehouse, a farm and a mill that cast shadows"></div>
+<div class="cols"><div>
+<h3>The idea: move the pictures, not the tiles</h3>
+<p>To draw a border, a tile has to know its eight neighbours. That makes 256 combinations. But a picture placed where four tiles meet only has to know those four. Number them 1, 2, 4 and 8, add up the ones that have grass, and 16 pictures are enough. It is the same counting as the roads, and it is called a dual grid.</p>
+<pre><code>for corner in CORNERS:
+	var tile := cell + CORNERS[corner]
+	if map.terrain_at(tile).layer >= layer:
+		corners += corner</code></pre>
+<h3>The picture must not lie</h3>
+<p>You still build on square tiles. However much a border curves, the middle of each tile has to show its real terrain. A test checks that in every picture.</p>
+</div><div>
+<div class="demo"><div id="land"></div><p>Click tiles to plant or remove grass. The dashed lines are the tiles. Each number belongs to a picture, and the pictures sit between the tiles.</p></div>
+<h3>A program for every pixel</h3>
+<p>Ripples and wind change thousands of pixels in every frame. That is a job for the graphics card. A <em>shader</em> is a small program that it runs for each pixel, to answer one question: which colour is this one?</p>
+</div></div>
+<div class="try"><h3>Try it</h3><p>Make a storm: faster wind and trees that lean further. Then find out why they can't lean as far as you like. <a href="https://github.com/victor-ferrer/mosswick/blob/main/docs/milestone-6-7.md">Steps and more detail</a>, or every line that changed: <a href="https://github.com/victor-ferrer/mosswick/pull/19">borders</a>, <a href="https://github.com/victor-ferrer/mosswick/pull/20">roads</a>, <a href="https://github.com/victor-ferrer/mosswick/pull/21">movement</a>, <a href="https://github.com/victor-ferrer/mosswick/pull/22">details and shadows</a>, <a href="https://github.com/victor-ferrer/mosswick/pull/23">buildings and villagers</a>.</p></div>
+</div></section>
+
 <style>#you{background:var(--deep);color:var(--cream)}#you a{color:#f2c665}#you pre{background:#0d1e1a}</style>
 <section class="band" id="you"><div class="in">
 <h2>Now open it yourself</h2>
@@ -308,7 +333,7 @@ building_removed.emit(building)</code></pre>
 <pre><code>godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd</code></pre>
 <h3>What comes next</h3>
-<p>Milestone 7 replaces instant building with builders and delivered materials. Milestone 8 adds saving, sound and softer edges between terrains.</p>
+<p>Milestone 7 replaces instant building with builders and delivered materials. Milestone 8 adds saving and sound.</p>
 </div></div>
 </div></section>
 
@@ -329,8 +354,8 @@ const setLang=l=>{lang=l;document.documentElement.lang=l;$('lang').value=l;docum
  for(const [e,a,key] of labels)e.setAttribute(a,t(key));
  redraw.forEach(f=>f())};
 // Tests per milestone
-redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71],['Settings',86]]
- .map(([n,c])=>`<div>${t(n)}<i style="width:${c/86*100}%">${c}${c===86?' '+t('tests'):''}</i></div>`).join(''));
+redraw.push(()=>$('grow').innerHTML=[['Publishing',6],['Map',14],['Roads',20],['Walkers',27],['Buildings',34],['Carriers',42],['Production',49],['Toolbox',71],['Settings',86],['Graphics',104]]
+ .map(([n,c])=>`<div>${t(n)}<i style="width:${c/104*100}%">${c}${c===104?' '+t('tests'):''}</i></div>`).join(''));
 
 // Tile picking
 const pick=$('pick'),shades=['#6f9a4f','#6a944b','#749f54'];let cells='';
@@ -351,6 +376,16 @@ const paint=()=>[...box.children].forEach((b,i)=>{const x=i%W,y=i/W|0,on=(a,c)=>
  b.innerHTML=here?`<span style="background-position:${n%4/3*100}% ${(n>>2)/3*100}%">${n}</span>`:'';
  b.setAttribute('aria-pressed',here);b.setAttribute('aria-label',`${t('Column')} ${x}, ${t('row')} ${y}: ${here?t('road, number')+' '+n:t('no road')}`)});
 box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;road.has(i)?road.delete(i):road.add(i);paint()});redraw.push(paint);
+
+// Dual grid. The pictures go where four tiles meet, half a tile from the buttons.
+const grass=new Set([6,7,8,11,12]),land=$('land');
+const isGrass=(x,y)=>grass.has(Math.min(H-1,Math.max(0,y))*W+Math.min(W-1,Math.max(0,x)));
+for(let y=0;y<=H;y++)for(let x=0;x<=W;x++)land.insertAdjacentHTML('beforeend',`<i style="left:${(x-.5)*20}%;top:${(y-.5)*25}%"></i>`);
+for(let i=0;i<W*H;i++)land.insertAdjacentHTML('beforeend',`<button data-i="${i}" style="left:${i%W*20}%;top:${(i/W|0)*25}%"></button>`);
+const plant=()=>{land.querySelectorAll('i').forEach((p,k)=>{const x=k%(W+1),y=k/(W+1)|0,n=isGrass(x-1,y-1)*1+isGrass(x,y-1)*2+isGrass(x-1,y)*4+isGrass(x,y)*8;
+  p.style.backgroundPositionX=n/15*100+'%';p.textContent=n&&x%W&&y%H?n:''});
+ land.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',grass.has(i));b.setAttribute('aria-label',`${t('Column')} ${i%W}, ${t('row')} ${i/W|0}: ${t(grass.has(i)?'grass':'dirt')}`)})};
+land.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;grass.has(i)?grass.delete(i):grass.add(i);plant()});redraw.push(plant);
 
 // Ticks and frames. Four ticks per tile of 64 pixels, as in the game.
 let time=0,last=0,going=!matchMedia('(prefers-reduced-motion:reduce)').matches;
