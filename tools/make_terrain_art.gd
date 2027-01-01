@@ -133,11 +133,7 @@ func _draw_details(layer: int) -> void:
 	var dark: Color = PALETTE[layer][1]
 	var light: Color = PALETTE[layer][2]
 	match layer:
-		WATER: # Ripples
-			for i in 5:
-				_detail(_spot(9, 1), Vector2i(_rng.randi_range(5, 9), 1), dark)
-			for i in 2:
-				_detail(_spot(6, 1), Vector2i(_rng.randi_range(3, 6), 1), light)
+		# Water has none: its ripples move, so water.gdshader draws them.
 		DIRT: # Ruts and pebbles
 			for i in 6:
 				_detail(_spot(7, 1), Vector2i(_rng.randi_range(3, 7), 1), dark)

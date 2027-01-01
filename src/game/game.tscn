@@ -20,6 +20,14 @@
 [ext_resource type="Script" path="res://src/ui/notice.gd" id="19"]
 [ext_resource type="PackedScene" path="res://src/ui/toolbox.tscn" id="20"]
 [ext_resource type="Script" path="res://src/game/removal_tool.gd" id="21"]
+[ext_resource type="Shader" path="res://src/view/water.gdshader" id="22"]
+[ext_resource type="Shader" path="res://src/view/trees.gdshader" id="23"]
+
+[sub_resource type="ShaderMaterial" id="water"]
+shader = ExtResource("22")
+
+[sub_resource type="ShaderMaterial" id="trees"]
+shader = ExtResource("23")
 
 [sub_resource type="InputEventAction" id="toggle_tasks"]
 action = &"toggle_tasks"
@@ -34,6 +42,7 @@ script = ExtResource("1")
 texture_filter = 1
 script = ExtResource("2")
 tile_set = ExtResource("3")
+water = SubResource("water")
 
 [node name="RoadView" type="TileMapLayer" parent="."]
 texture_filter = 1
@@ -49,6 +58,7 @@ y_sort_enabled = true
 [node name="TreeView" type="TileMapLayer" parent="Standing"]
 y_sort_enabled = true
 texture_filter = 1
+material = SubResource("trees")
 tile_set = ExtResource("9")
 script = ExtResource("8")
 
