@@ -48,7 +48,9 @@ func _ready() -> void:
 
 func _set_up_picture() -> void:
 	($TerrainView as TerrainView).show_map(_map)
+	($DetailView as DetailView).show_map(_map)
 	($RoadView as RoadView).show_map(_map)
+	($ShadowView as ShadowView).show_map(_map)
 	($Standing/TreeView as TreeView).show_map(_map)
 	($Standing/BuildingView as BuildingView).show_map(_map)
 	_villager_view.follow(_villager)

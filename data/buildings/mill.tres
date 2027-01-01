@@ -11,6 +11,8 @@
 script = ExtResource("3_j5x2k")
 label = "Mill"
 picture = ExtResource("2_qw1qp")
+height = 90
+footing = Vector2i(30, 118)
 icon = ExtResource("icon")
 action = &"place_mill"
 size = Vector2i(2, 2)

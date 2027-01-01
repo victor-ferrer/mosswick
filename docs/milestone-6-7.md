@@ -95,6 +95,24 @@ Trees lean at most one block. More would reach the next picture in the image, so
 
 The rules know nothing about any of this. A tree that sways still blocks the same tile.
 
+## Part 4: small things and shadows
+
+Flowers grow on the grass, mushrooms and ferns in the forest, pebbles lie on the dirt, and lily pads and reeds are in the water. Buildings have shadows.
+
+### Scattered, but never random
+
+`DetailView` gives every tile a number with `hash(tile)`. Of 100 possible results, the lowest 14 mean flowers, if the tile is grass. The same tile always gives the same number, so nothing has to be saved. If you build on the flowers, they go. Remove the building, and the same flowers come back.
+
+Reeds only grow in water with land just below it, so they always stand at a bank.
+
+Details mean nothing to the rules. That is why they are in `src/view`, and not in the map file. They are small and flat, so that nobody takes them for an obstacle.
+
+### One light
+
+All the pictures are lit from the upper left, so shadows fall to the lower right. `ShadowView` takes the ground under a building and stretches it that way, further for taller buildings. Each building's file says how tall it looks and where its walls touch the ground.
+
+The order of the nodes in `game.tscn` is the order of drawing: land, details, roads, shadows, and then everything that stands.
+
 ## Exercise (optional)
 
 1. In `tools/make_terrain_art.gd`, change the wobble in `_height()` from `0.03` to `0.1`. Run the script and then the game.
@@ -102,3 +120,4 @@ The rules know nothing about any of this. A tree that sways still blocks the sam
 3. Change `SHORE` to make the river banks wider.
 4. In `tools/make_road_art.gd`, set `FILLET` to `1.0`, and then to `20.0`. Which corners change, and which test complains?
 5. In `src/view/trees.gdshader`, make a storm: try `TIME * 5.0` and a stronger lean. Why doesn't a larger `REACH` work without changing the tree image?
+6. Add a sixth detail, such as tree stumps in the forest. Draw it in `tools/make_detail_art.gd` first, and let the tests tell you what is missing.
